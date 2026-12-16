@@ -58,3 +58,6 @@ app.*.map.json
 
 # Rendered showreel video
 /showreel/
+
+# Exported UI screens
+/design-export/
