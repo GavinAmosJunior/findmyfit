@@ -298,11 +298,11 @@ void main() {
       await shot('Closet · Sort');
       await tester.tapAt(const Offset(30, 400));
       await settle(800);
-      GarmentSheet.show(ctx(), named('almet').id);
+      GarmentSheet.show(ctx(), named('tee').id);
       await settle(1200);
       await shot('Piece · Details');
       await back();
-      GarmentFormScreen.openEdit(ctx(), named('almet'));
+      GarmentFormScreen.openEdit(ctx(), named('tee'));
       await settle(1500);
       await shot('Piece · Edit');
       await back();
@@ -317,8 +317,8 @@ void main() {
       await settle(300);
 
       // ------------------------------------------------ fits
-      state.toggleFit([named('almet').id, named('denims').id, named('sneakers').id, named('cap').id, named('watch').id]);
-      state.toggleFit([named('tee').id, named('denims').id, named('loafers').id, named('glasses').id]);
+      state.toggleFit([named('tee').id, named('denims').id, named('sneakers').id, named('cap').id, named('watch').id]);
+      state.toggleFit([named('shirt').id, named('blackjeans').id, named('loafers').id, named('glasses').id]);
       shell.goTo(HomeShellState.fitsTab);
       await settle(1500);
       await shot('Fits · Fit Shuffle');

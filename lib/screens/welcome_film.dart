@@ -219,7 +219,7 @@ class AppFilm extends StatelessWidget {
     final screen = Stack(
       children: [
         Opacity(opacity: fly, child: _ClosetScreen(s: s, hide: 2)),
-        Positioned.fromRect(rect: r, child: _Tile('almet', size: r.width, sweep: fly > 0 ? null : sweep)),
+        Positioned.fromRect(rect: r, child: _Tile('floral', size: r.width, sweep: fly > 0 ? null : sweep)),
         if (fly < 1)
           // The shutter.
           Positioned(
@@ -244,7 +244,7 @@ class AppFilm extends StatelessWidget {
           top: end.bottom + 10,
           child: Opacity(
             opacity: named,
-            child: Text(Samples.name('almet', s), style: context.text.titleSmall),
+            child: Text(Samples.name('floral', s), style: context.text.titleSmall),
           ),
         ),
         // The shutter's blink.
@@ -268,7 +268,7 @@ class AppFilm extends StatelessWidget {
     // The app's Shuffle: each rail spins a couple of turns and lands on a
     // new piece, easing out over a second (the second rail a beat longer).
     // The hangers are the app's damped pendulums, driven by the rail.
-    double topAt(double secs) => _seg(secs / filmSeconds, taps[0] + 0.01, taps[0] + 0.01 + 1.0 / filmSeconds, Curves.easeOutCubic) * 9;
+    double topAt(double secs) => _seg(secs / filmSeconds, taps[0] + 0.01, taps[0] + 0.01 + 1.0 / filmSeconds, Curves.easeOutCubic) * 10;
     double bottomAt(double secs) => _seg(secs / filmSeconds, taps[0] + 0.01, taps[0] + 0.01 + 1.22 / filmSeconds, Curves.easeOutCubic) * 5;
     final secs = t * filmSeconds;
     final top = topAt(secs), bottom = bottomAt(secs);
@@ -555,7 +555,7 @@ class _ClosetScreen extends StatelessWidget {
   /// A piece left out of the grid, while it's on its way in.
   final int? hide;
 
-  static const _pieces = ['tee', 'denims', 'almet', 'sneakers', 'cap', 'watch'];
+  static const _pieces = ['tee', 'denims', 'floral', 'sneakers', 'cap', 'watch'];
   static const _tile = (_sw - 32 - 12) / 2, _top = 168.0, _row = _tile + 56;
 
   static Offset _cell(int i) => Offset(16 + (i % 2) * (_tile + 12), _top + (i ~/ 2) * _row);
@@ -663,7 +663,7 @@ class _FitsScreen extends StatelessWidget {
           left: 0,
           right: 0,
           top: 190,
-          child: _Rail(items: const ['tee', 'shirt', 'almet', 'floral'], position: top, swing: swingTop),
+          child: _Rail(items: const ['tee', 'shirt', 'floral'], position: top, swing: swingTop),
         ),
         Positioned(
           left: 0,

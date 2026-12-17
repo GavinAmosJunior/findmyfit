@@ -26,7 +26,6 @@ abstract final class Samples {
   static const List<_Sample> _closet = [
     (asset: 'tee', en: 'White tee', id: 'Kaus putih', category: GarmentCategory.tops),
     (asset: 'denims', en: 'Blue jeans', id: 'Jeans biru', category: GarmentCategory.bottoms),
-    (asset: 'almet', en: 'Campus jacket', id: 'Jaket almamater', category: GarmentCategory.outerwear),
     (asset: 'sneakers', en: 'Adidas Spezial', id: 'Adidas Spezial', category: GarmentCategory.shoes),
     (asset: 'loafers', en: 'Loafers', id: 'Sepatu loafer', category: GarmentCategory.shoes),
     (asset: 'cap', en: 'White cap', id: 'Topi putih', category: GarmentCategory.hats),
@@ -51,7 +50,7 @@ abstract final class Samples {
 
   /// The pieces shown on the welcome's last page.
   static List<String> get preview =>
-      [for (final a in ['tee', 'denims', 'almet', 'sneakers', 'floral', 'cap']) 'assets/samples/$a.png'];
+      [for (final a in ['tee', 'denims', 'floral', 'sneakers', 'loafers', 'cap']) 'assets/samples/$a.png'];
 
   /// A sample's name in the app's language, by its art's name.
   static String name(String asset, S s) {
