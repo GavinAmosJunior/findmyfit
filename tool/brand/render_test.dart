@@ -1,9 +1,13 @@
 // Draws the FindMyFit mark and writes every logo and icon file:
 //
 //   flutter test tool/brand/render_test.dart && dart run flutter_launcher_icons
+//   then tool/brand/ios_icons.py to give the iPhone icon its dark and tinted looks.
 //
-// The mark: one thin line, a hanger, its hook ending in a red dot — the
-// spot where your piece is. Flat, no shading, nothing else.
+// The mark follows Apple's app icon guidance (app-icons.md): one simple,
+// bold, centred shape — a hanger, drawn with the weight of an SF Symbol —
+// in the app's own colours, ink on a white-to-light-gray ground, with no
+// baked-in shadows or highlights for the system to fight. Dark and tinted
+// versions keep the same shape.
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -11,48 +15,47 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const ink = Color(0xFF111111);
-const red = Color(0xFFE0262C);
+const ink = Color(0xFF1D1D1F);
+const paper = Color(0xFFF5F5F7);
 
-/// The mark in a 100×100 box.
+/// The hanger in a 100×100 box: a hook that curls like a question mark,
+/// a short neck, shoulders and a straight bar.
 class MarkPainter extends CustomPainter {
-  final Color line;
+  final Color color;
 
-  const MarkPainter({this.line = ink});
+  const MarkPainter({this.color = ink});
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / 100, size.height / 100);
-    canvas.translate(0, 2); // optical centre
+    canvas.translate(0, 3); // optical centre: the bar is heavier than the hook
     final stroke = Paint()
-      ..color = line
+      ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 4.8
+      ..strokeWidth = 7
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
-    // The hook: up from the neck and round, like a question mark.
-    const c = Offset(41.5, 27), r = 8.5, sweep = -3.75;
+    // Up from the neck, out to the right, over the top and down the left:
+    // an open curl, one smooth line.
     final hook = Path()
-      ..moveTo(50, 43)
-      ..lineTo(50, 27)
-      ..arcTo(Rect.fromCircle(center: c, radius: r), 0, sweep, false);
+      ..moveTo(50, 40)
+      ..lineTo(50, 34)
+      ..cubicTo(50, 31, 58, 29.5, 58, 23)
+      ..cubicTo(58, 18.5, 54.4, 15, 50, 15)
+      ..cubicTo(45.6, 15, 42, 18.5, 42, 23);
     canvas.drawPath(hook, stroke);
-    // The body: shoulders down to a straight bar.
     final body = Path()
-      ..moveTo(50, 43)
-      ..lineTo(14, 68)
-      ..quadraticBezierTo(9.5, 72, 15.5, 72)
-      ..lineTo(84.5, 72)
-      ..quadraticBezierTo(90.5, 72, 86, 68)
+      ..moveTo(50, 40)
+      ..lineTo(15, 65)
+      ..quadraticBezierTo(10, 69, 16.5, 69)
+      ..lineTo(83.5, 69)
+      ..quadraticBezierTo(90, 69, 85, 65)
       ..close();
     canvas.drawPath(body, stroke);
-    // Where it is.
-    final end = c + Offset.fromDirection(sweep, r);
-    canvas.drawCircle(end, 4.8, Paint()..color = red);
   }
 
   @override
-  bool shouldRepaint(MarkPainter old) => old.line != line;
+  bool shouldRepaint(MarkPainter old) => old.color != color;
 }
 
 void main() {
@@ -71,25 +74,31 @@ void main() {
         ..writeAsBytesSync(png!);
     }
 
-    Widget mark({Color line = ink, double scale = 1, Color? bg}) => ColoredBox(
-          color: bg ?? Colors.transparent,
+    Widget mark({Color color = ink, double scale = 1, Gradient? ground, Color? fill}) => DecoratedBox(
+          decoration: BoxDecoration(gradient: ground, color: fill),
           child: Center(
             child: FractionallySizedBox(
               widthFactor: scale,
               heightFactor: scale,
-              child: CustomPaint(painter: MarkPainter(line: line), size: Size.infinite),
+              child: CustomPaint(painter: MarkPainter(color: color), size: Size.infinite),
             ),
           ),
         );
+    const light = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.white, Color(0xFFE6E6EB)]);
+    const dark = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3A3A3C), Color(0xFF1C1C1E)]);
 
-    // App icon: the mark on white. iOS rounds the corners itself.
-    await write('assets/icon/app_icon.png', mark(scale: 0.78, bg: Colors.white), 1024);
-    // Android adaptive icon: the mark kept inside the safe circle.
-    await write('assets/icon/app_icon_foreground.png', mark(scale: 0.56), 1024);
-    await write('assets/icon/app_icon_background.png', const ColoredBox(color: Colors.white), 1024);
+    // App icons, square and unmasked: the system rounds the corners.
+    await write('assets/icon/app_icon.png', mark(scale: 0.74, ground: light), 1024);
+    await write('assets/icon/app_icon_dark.png', mark(color: paper, scale: 0.74, ground: dark), 1024);
+    // Tinted: grayscale artwork the system colours itself.
+    await write('assets/icon/app_icon_tinted.png', mark(color: Colors.white, scale: 0.74, fill: Colors.black), 1024);
+    // Android adaptive and themed icons: the mark inside the safe circle.
+    await write('assets/icon/app_icon_foreground.png', mark(scale: 0.5), 1024);
+    await write('assets/icon/app_icon_monochrome.png', mark(color: Colors.white, scale: 0.5), 1024);
+    await write('assets/icon/app_icon_background.png', mark(scale: 0, ground: light), 1024);
     // The mark alone, for the app's own screens.
     await write('assets/brand/logo_mark.png', mark(), 192);
-    await write('assets/brand/logo_mark_dark.png', mark(line: Colors.white), 192);
+    await write('assets/brand/logo_mark_dark.png', mark(color: paper), 192);
     tester.view.reset();
   });
 }
