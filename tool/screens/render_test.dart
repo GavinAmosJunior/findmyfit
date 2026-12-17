@@ -10,7 +10,6 @@
 // Needs macOS (Apple's SF font from the system).
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -34,6 +33,10 @@ import 'package:smart_laundry_tracker/screens/settings_screen.dart';
 import 'package:smart_laundry_tracker/services/samples.dart';
 import 'package:smart_laundry_tracker/state/wardrobe_state.dart';
 import 'package:smart_laundry_tracker/theme/app_icons.dart';
+import 'package:smart_laundry_tracker/theme/app_theme.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+
+import 'mockups.dart';
 
 const _screen = Size(402, 874);
 const _out = 'design-export';
@@ -175,9 +178,9 @@ void main() {
       if (only != null && !only.contains(lang)) continue;
       final set = '${dark ? 'Dark' : 'Light'} · ${lang == 'en' ? 'English' : 'Indonesian'}';
       final dir = Directory('$_out/${dark ? 'Dark' : 'Light'}-${lang.toUpperCase()}')..createSync(recursive: true);
+      final real = <(String, Uint8List)>[];
       final shots = <(String, Uint8List)>[];
       final frame = GlobalKey();
-      var n = 0;
 
       Future<void> settle([int ms = 900]) async {
         for (var i = 0; i < ms ~/ 150; i++) {
@@ -186,6 +189,7 @@ void main() {
         }
       }
 
+      final built = <(String, Uint8List)>[];
       Future<void> shot(String name) async {
         // Pictures decode off the fake clock: give them a moment.
         for (var i = 0; i < 3; i++) {
@@ -197,10 +201,8 @@ void main() {
           final image = await boundary.toImage(pixelRatio: 3);
           return (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
         });
-        n++;
-        final label = '${n.toString().padLeft(2, '0')} $name';
-        File('${dir.path}/$label.png').writeAsBytesSync(png!);
-        shots.add((label, png));
+        real.add((name, png!));
+        built.add((name, png));
       }
 
       Future<WardrobeState> start({required bool welcome}) async {
@@ -393,10 +395,60 @@ void main() {
       await settle(1200);
       await shot('Empty · All found');
 
+      // ------------------------------------------------ designed screens
+      final designed = <(int, String, Uint8List)>[];
+      for (final m in mockups) {
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: frame,
+            child: Stack(
+              textDirection: TextDirection.ltr,
+              children: [
+                MaterialApp(
+                  debugShowCheckedModeBanner: false,
+                  theme: dark ? AppTheme.dark : AppTheme.light,
+                  locale: Locale(lang),
+                  supportedLocales: S.supported,
+                  localizationsDelegates: GlobalMaterialLocalizations.delegates,
+                  home: Builder(builder: (_) => m.build(lang == 'id')),
+                ),
+                Positioned.fill(
+                  child: IgnorePointer(child: Directionality(textDirection: TextDirection.ltr, child: _Chrome(dark: dark || m.lightChrome))),
+                ),
+              ],
+            ),
+          ),
+        );
+        await tester.runAsync(() async {
+          for (final e in find.byType(Image).evaluate()) {
+            await precacheImage((e.widget as Image).image, e);
+          }
+        });
+        await settle(600);
+        real.clear();
+        await shot(m.name);
+        designed.add((m.after, m.name, real.single.$2));
+      }
+
+      // Built and designed screens together, in the order of the app.
+      final ordered = <(String, Uint8List)>[];
+      final realOnly = built.take(built.length - designed.length).toList();
+      for (var i = 0; i <= realOnly.length; i++) {
+        for (final (after, name, png) in designed) {
+          if (after == i) ordered.add((name, png));
+        }
+        if (i < realOnly.length) ordered.add(realOnly[i]);
+      }
+      for (final (i, (name, png)) in ordered.indexed) {
+        final label = '${(i + 1).toString().padLeft(2, '0')} $name';
+        File('${dir.path}/$label.png').writeAsBytesSync(png);
+        shots.add((label, png));
+      }
+
       // ------------------------------------------------ the board
       await tester.pumpWidget(const SizedBox());
       final boardKey = GlobalKey();
-      tester.view.physicalSize = const Size(64 * 2 + _Board.columns * _Board.frame + (_Board.columns - 1) * _Board.gap, 2400) * 2;
+      tester.view.physicalSize = const Size(64 * 2 + _Board.columns * _Board.frame + (_Board.columns - 1) * _Board.gap, 4400) * 2;
       tester.view.devicePixelRatio = 2;
       await tester.pumpWidget(
         Directionality(

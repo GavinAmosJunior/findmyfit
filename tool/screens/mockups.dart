@@ -1,0 +1,1135 @@
+// Screens FindMyFit needs that aren't built yet, drawn as design mockups
+// with the app's own theme, icons and pieces, so the exported set covers
+// the whole app. Rendered by render_test.dart next to the real screens.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:smart_laundry_tracker/models/garment.dart';
+import 'package:smart_laundry_tracker/theme/app_icons.dart';
+import 'package:smart_laundry_tracker/theme/app_theme.dart';
+import 'package:smart_laundry_tracker/widgets/fit_collage.dart';
+import 'package:smart_laundry_tracker/widgets/garment_image.dart';
+import 'package:smart_laundry_tracker/widgets/grouped_section.dart';
+import 'package:smart_laundry_tracker/widgets/pill.dart';
+
+/// One designed screen: after how many real screens it goes, its label,
+/// whether the status bar is white on it, and how to draw it.
+typedef Mockup = ({int after, String name, bool lightChrome, Widget Function(bool id) build});
+
+Garment _piece(String asset, String name, GarmentCategory c) => Garment(
+      id: asset,
+      name: name,
+      category: c,
+      imageUrl: 'data:image/png;base64,${base64Encode(File('assets/samples/$asset.png').readAsBytesSync())}',
+    );
+
+String _t(bool id, String en, String idn) => id ? idn : en;
+
+final List<Mockup> mockups = [
+  (after: 0, name: 'Launch', lightChrome: false, build: (id) => const _Launch()),
+  (after: 7, name: 'Permission · Camera', lightChrome: false, build: (id) => _CameraPermission(id)),
+  (after: 7, name: 'Permission · Notifications', lightChrome: false, build: (id) => _NotifyPermission(id)),
+  (after: 16, name: 'Add · Camera', lightChrome: true, build: (id) => _Camera(id)),
+  (after: 16, name: 'Add · Lifting out', lightChrome: false, build: (id) => _Lifting(id, failed: false)),
+  (after: 16, name: 'Add · No piece found', lightChrome: false, build: (id) => _Lifting(id, failed: true)),
+  (after: 16, name: 'Add · Camera off', lightChrome: false, build: (id) => _CameraOff(id)),
+  (after: 20, name: 'Share · Story picture', lightChrome: false, build: (id) => _Story(id)),
+  (after: 25, name: 'Notification · Pick-up reminder', lightChrome: true, build: (id) => _LockScreen(id)),
+  (after: 25, name: 'Insights', lightChrome: false, build: (id) => _Insights(id)),
+  (after: 27, name: 'Settings · Help', lightChrome: false, build: (id) => _Help(id)),
+  (after: 27, name: 'Settings · Send feedback', lightChrome: false, build: (id) => _Feedback(id)),
+  (after: 27, name: 'Settings · Privacy Policy', lightChrome: false, build: (id) => _Legal(id, privacy: true)),
+  (after: 27, name: 'Settings · Terms of Use', lightChrome: false, build: (id) => _Legal(id, privacy: false)),
+  (after: 27, name: 'Error · Backup can’t be read', lightChrome: false, build: (id) => _BackupError(id)),
+  (after: 27, name: 'Account · Sign in', lightChrome: false, build: (id) => _SignIn(id)),
+  (after: 27, name: 'Account · Backup & sync', lightChrome: false, build: (id) => _Sync(id)),
+  (after: 27, name: 'Premium · FindMyFit Plus', lightChrome: false, build: (id) => _Plus(id)),
+  (after: 27, name: 'Home Screen · Widgets', lightChrome: true, build: (id) => _HomeScreen(id)),
+];
+
+// ------------------------------------------------------------ helpers
+
+Widget _logo(BuildContext context, double size) => Image.asset(
+      Theme.of(context).brightness == Brightness.dark ? 'assets/brand/logo_mark_dark.png' : 'assets/brand/logo_mark.png',
+      width: size,
+      height: size,
+    );
+
+/// A centred explainer: icon, title, body, then the buttons at the foot.
+class _Explainer extends StatelessWidget {
+  final Widget art;
+  final String title;
+  final String body;
+  final String primary;
+  final String? secondary;
+  final Widget? extra;
+
+  const _Explainer({required this.art, required this.title, required this.body, required this.primary, this.secondary, this.extra});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(28, 0, 28, 8),
+          child: Column(
+            children: [
+              const Spacer(flex: 3),
+              art,
+              const SizedBox(height: 32),
+              Text(title, textAlign: TextAlign.center, style: context.text.headlineMedium),
+              const SizedBox(height: 12),
+              Text(body, textAlign: TextAlign.center, style: context.text.bodyLarge?.copyWith(color: context.palette.secondaryText)),
+              if (extra != null) ...[const SizedBox(height: 28), extra!],
+              const Spacer(flex: 4),
+              SizedBox(width: double.infinity, child: FilledButton(onPressed: () {}, child: Text(primary))),
+              if (secondary != null) ...[
+                const SizedBox(height: 6),
+                TextButton(onPressed: () {}, child: Text(secondary!)),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Widget _disc(BuildContext context, IconData icon, {Color? color}) => Container(
+      width: 96,
+      height: 96,
+      decoration: BoxDecoration(color: context.palette.tile, shape: BoxShape.circle),
+      child: Icon(icon, size: 42, color: color ?? context.ink),
+    );
+
+/// A notification as iOS draws it: app icon, name, time, title, line.
+class _Note extends StatelessWidget {
+  final String title;
+  final String body;
+  final String when;
+  final bool frosted;
+
+  const _Note({required this.title, required this.body, required this.when, this.frosted = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark && !frosted;
+    final fg = dark ? Colors.white : const Color(0xFF1D1D1F);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: frosted ? Colors.white.withValues(alpha: 0.72) : context.palette.tile,
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(9)),
+            child: Image.asset('assets/brand/logo_mark.png'),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: Text(title, style: context.text.titleSmall?.copyWith(color: fg))),
+                    Text(when, style: context.text.bodySmall?.copyWith(color: fg.withValues(alpha: 0.5))),
+                  ],
+                ),
+                const SizedBox(height: 2),
+                Text(body, style: context.text.bodyMedium?.copyWith(color: fg)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A plain page with a bar title and a scrolling body.
+Widget _page(BuildContext context, String title, List<Widget> children, {List<Widget>? actions, bool close = false}) => Scaffold(
+      appBar: AppBar(
+        leading: Icon(close ? AppIcons.close : AppIcons.back),
+        title: Text(title),
+        actions: actions,
+      ),
+      body: ListView(padding: const EdgeInsets.fromLTRB(0, 8, 0, 40), children: children),
+    );
+
+// ------------------------------------------------------------ screens
+
+class _Launch extends StatelessWidget {
+  const _Launch();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(body: Center(child: _logo(context, 104)));
+}
+
+class _CameraPermission extends StatelessWidget {
+  final bool id;
+
+  const _CameraPermission(this.id);
+
+  @override
+  Widget build(BuildContext context) => _Explainer(
+        art: _disc(context, AppIcons.camera),
+        title: _t(id, 'Snap your clothes', 'Foto pakaianmu'),
+        body: _t(id, 'FindMyFit uses the camera to photograph each piece and lift it off the background. Your photos stay on your phone.',
+            'FindMyFit memakai kamera untuk memotret tiap pakaian dan memisahkan latarnya. Fotomu tetap di ponselmu.'),
+        primary: _t(id, 'Allow camera', 'Izinkan kamera'),
+        secondary: _t(id, 'Not now', 'Nanti saja'),
+      );
+}
+
+class _NotifyPermission extends StatelessWidget {
+  final bool id;
+
+  const _NotifyPermission(this.id);
+
+  @override
+  Widget build(BuildContext context) => _Explainer(
+        art: _disc(context, Icons.notifications_none_rounded),
+        title: _t(id, 'Know when to\npick up', 'Tahu kapan\nmengambil'),
+        body: _t(id, 'A gentle reminder when a load has been at the laundromat a while, so you check what came back.',
+            'Pengingat saat cucian sudah lama di laundry, supaya kamu cek yang kembali.'),
+        extra: _Note(
+          title: _t(id, 'Ready to pick up?', 'Siap diambil?'),
+          body: _t(id, 'Work shirts has been at Sparkle Laundry for 2 days.', 'Kemeja kerja sudah 2 hari di Laundry Kilat.'),
+          when: _t(id, 'now', 'kini'),
+        ),
+        primary: _t(id, 'Turn on reminders', 'Nyalakan pengingat'),
+        secondary: _t(id, 'Not now', 'Nanti saja'),
+      );
+}
+
+class _Camera extends StatelessWidget {
+  final bool id;
+
+  const _Camera(this.id);
+
+  @override
+  Widget build(BuildContext context) {
+    final pad = MediaQuery.paddingOf(context);
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: Column(
+        children: [
+          SizedBox(height: pad.top),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              children: [
+                IconButton(onPressed: () {}, icon: const Icon(AppIcons.close, color: Colors.white)),
+                const Spacer(),
+                IconButton(onPressed: () {}, icon: const Icon(AppIcons.flashAuto, color: Colors.white)),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 0),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  // The piece lying on a bed, seen through the camera.
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFE9E4DC), Color(0xFFD5CEC3)]),
+                    ),
+                  ),
+                  Center(child: Image.asset('assets/samples/floral.png', width: 300)),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 18,
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(20)),
+                        child: Text(_t(id, 'Lay one piece flat', 'Letakkan satu pakaian rata'),
+                            style: context.text.labelLarge?.copyWith(color: Colors.white)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(32, 26, 32, 26 + pad.bottom),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(width: 48, height: 48, color: const Color(0xFF2C2C2E), child: Image.asset('assets/samples/tee.png')),
+                ),
+                Container(
+                  width: 78,
+                  height: 78,
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 4)),
+                  child: const DecoratedBox(decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white)),
+                ),
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: const BoxDecoration(color: Color(0xFF2C2C2E), shape: BoxShape.circle),
+                  child: const Icon(AppIcons.switchCamera, color: Colors.white, size: 22),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Lifting extends StatelessWidget {
+  final bool id;
+  final bool failed;
+
+  const _Lifting(this.id, {required this.failed});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(leading: const Icon(AppIcons.close), title: Text(_t(id, 'Add clothes', 'Tambah pakaian'))),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+        children: [
+          AspectRatio(
+            aspectRatio: 1,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(28),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  const DecoratedBox(
+                    decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFFE9E4DC), Color(0xFFD5CEC3)])),
+                  ),
+                  Center(child: Image.asset('assets/samples/floral.png', width: 260)),
+                  if (!failed)
+                    // The glow that turns round the edge while it works.
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(28),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 3),
+                        boxShadow: [BoxShadow(color: Colors.white.withValues(alpha: 0.6), blurRadius: 24, spreadRadius: -6)],
+                      ),
+                    ),
+                  if (!failed)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 16,
+                      child: Center(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(20)),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const SizedBox.square(dimension: 13, child: CircularProgressIndicator(strokeWidth: 1.8, value: 0.65, color: Colors.white)),
+                              const SizedBox(width: 8),
+                              Text(_t(id, 'Lifting out…', 'Memisahkan…'), style: context.text.labelMedium?.copyWith(color: Colors.white)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (failed)
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: context.palette.tile, borderRadius: BorderRadius.circular(20)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(AppIcons.warning, color: context.palette.signal, size: 20),
+                      const SizedBox(width: 8),
+                      Text(_t(id, 'No piece found', 'Pakaian tidak ditemukan'), style: context.text.titleSmall),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    _t(id, 'Try a plain background and good light, with one piece in the frame.',
+                        'Coba latar polos dan cahaya terang, dengan satu pakaian di foto.'),
+                    style: context.text.bodyMedium?.copyWith(color: context.palette.secondaryText),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(child: FilledButton(onPressed: () {}, child: Text(_t(id, 'Retake', 'Foto ulang')))),
+                      const SizedBox(width: 10),
+                      Expanded(child: OutlinedButton(onPressed: () {}, child: Text(_t(id, 'Use as is', 'Pakai apa adanya')))),
+                    ],
+                  ),
+                ],
+              ),
+            )
+          else ...[
+            TextField(decoration: InputDecoration(hintText: _t(id, 'Name', 'Nama'))),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                Pill(label: _t(id, 'Tops', 'Atasan'), selected: true, onTap: () {}, icon: categoryIcon(GarmentCategory.tops)),
+                Pill(label: _t(id, 'Bottoms', 'Bawahan'), selected: false, onTap: () {}, icon: categoryIcon(GarmentCategory.bottoms)),
+                Pill(label: _t(id, 'Outerwear', 'Luaran'), selected: false, onTap: () {}, icon: categoryIcon(GarmentCategory.outerwear)),
+                Pill(label: _t(id, 'Shoes', 'Sepatu'), selected: false, onTap: () {}, icon: categoryIcon(GarmentCategory.shoes)),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _CameraOff extends StatelessWidget {
+  final bool id;
+
+  const _CameraOff(this.id);
+
+  @override
+  Widget build(BuildContext context) => _Explainer(
+        art: _disc(context, Icons.no_photography_outlined),
+        title: _t(id, 'Camera is off', 'Kamera mati'),
+        body: _t(id, 'Allow camera access in Settings to snap your clothes. You can still pick photos from your library.',
+            'Izinkan akses kamera di Pengaturan untuk memotret pakaian. Kamu tetap bisa memilih foto dari galeri.'),
+        primary: _t(id, 'Open Settings', 'Buka Pengaturan'),
+        secondary: _t(id, 'Choose photos', 'Pilih foto'),
+      );
+}
+
+class _Story extends StatelessWidget {
+  final bool id;
+
+  const _Story(this.id);
+
+  @override
+  Widget build(BuildContext context) {
+    final pieces = [
+      _piece('tee', _t(id, 'White tee', 'Kaus putih'), GarmentCategory.tops),
+      _piece('denims', _t(id, 'Blue jeans', 'Jeans biru'), GarmentCategory.bottoms),
+      _piece('sneakers', 'Adidas Spezial', GarmentCategory.shoes),
+      _piece('cap', _t(id, 'White cap', 'Topi putih'), GarmentCategory.hats),
+    ];
+    final pad = MediaQuery.paddingOf(context);
+    return Scaffold(
+      body: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: FitCollage.tints[1]),
+        ),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(28, pad.top + 40, 28, pad.bottom + 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_t(id, 'My fit', 'Gayaku'), style: context.text.displaySmall?.copyWith(color: const Color(0xFF1D1D1F))),
+              const SizedBox(height: 4),
+              Text(_t(id, 'December 17', '17 Desember'), style: context.text.titleMedium?.copyWith(color: const Color(0xFF6E6E73))),
+              const Spacer(),
+              FitCollage(pieces: pieces, plain: true),
+              const Spacer(),
+              Text(pieces.map((g) => g.name).join('  ·  '), style: context.text.bodyMedium?.copyWith(color: const Color(0xFF6E6E73))),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(backgroundColor: const Color(0xFF1D1D1F), foregroundColor: Colors.white),
+                      onPressed: () {},
+                      icon: const Icon(AppIcons.share, size: 20),
+                      label: Text(_t(id, 'Share', 'Bagikan')),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.7), shape: BoxShape.circle),
+                    child: const Icon(AppIcons.download, color: Color(0xFF1D1D1F)),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LockScreen extends StatelessWidget {
+  final bool id;
+
+  const _LockScreen(this.id);
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF6F86A8), Color(0xFFB9A9C9), Color(0xFFE8C9B5)]),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
+          child: Column(
+            children: [
+              const SizedBox(height: 92),
+              Text(_t(id, 'Thursday, 17 December', 'Kamis, 17 Desember'),
+                  style: context.text.titleMedium?.copyWith(color: Colors.white.withValues(alpha: 0.9))),
+              Text('9:41', style: context.text.displayLarge?.copyWith(color: Colors.white, fontSize: 96, fontWeight: FontWeight.w600, height: 1.1)),
+              const Spacer(),
+              _Note(
+                frosted: true,
+                title: _t(id, 'Ready to pick up?', 'Siap diambil?'),
+                body: _t(id, 'Work shirts has been at Sparkle Laundry for 2 days. Check what comes back.',
+                    'Kemeja kerja sudah 2 hari di Laundry Kilat. Cek yang kembali.'),
+                when: _t(id, 'now', 'kini'),
+              ),
+              const SizedBox(height: 8),
+              _Note(
+                frosted: true,
+                title: _t(id, '1 piece missing', '1 pakaian hilang'),
+                body: _t(id, 'Black jeans didn’t come back from Load 1. Ask the laundromat?', 'Jeans hitam belum kembali dari Cucian 1. Tanya ke laundry?'),
+                when: '2h',
+              ),
+              const SizedBox(height: 110),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Insights extends StatelessWidget {
+  final bool id;
+
+  const _Insights(this.id);
+
+  @override
+  Widget build(BuildContext context) {
+    Widget stat(String n, String label) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(color: context.palette.tile, borderRadius: BorderRadius.circular(20)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(n, style: context.text.headlineMedium),
+                Text(label, style: context.text.bodySmall),
+              ],
+            ),
+          ),
+        );
+    Widget section(String title) => Padding(
+          padding: const EdgeInsets.fromLTRB(20, 26, 20, 10),
+          child: Text(title, style: context.text.titleMedium),
+        );
+    final worn = [('tee', _t(id, 'White tee', 'Kaus putih'), 9), ('denims', _t(id, 'Blue jeans', 'Jeans biru'), 7), ('sneakers', 'Adidas Spezial', 6)];
+    final bars = [(_t(id, 'Tops', 'Atasan'), 0.9), (_t(id, 'Bottoms', 'Bawahan'), 0.7), (_t(id, 'Shoes', 'Sepatu'), 0.5), (_t(id, 'Hats', 'Topi'), 0.25)];
+    return Scaffold(
+      body: ListView(
+        padding: EdgeInsets.fromLTRB(0, MediaQuery.paddingOf(context).top + 10, 0, 40),
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Text(_t(id, 'Insights', 'Wawasan'), style: context.text.displaySmall),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
+            child: Text(_t(id, 'December', 'Desember'), style: context.text.bodyMedium?.copyWith(color: context.palette.secondaryText)),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                stat('22', _t(id, 'times worn', 'kali dipakai')),
+                const SizedBox(width: 10),
+                stat('3', _t(id, 'loads', 'cucian')),
+                const SizedBox(width: 10),
+                stat('1', _t(id, 'missing', 'hilang')),
+              ],
+            ),
+          ),
+          section(_t(id, 'Most worn', 'Paling sering dipakai')),
+          for (final (asset, name, n) in worn)
+            ListTile(
+              leading: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Container(width: 48, height: 48, color: context.palette.tile, padding: const EdgeInsets.all(4), child: Image.asset('assets/samples/$asset.png')),
+              ),
+              title: Text(name),
+              trailing: Text(_t(id, '$n×', '$n×'), style: context.text.titleMedium),
+            ),
+          section(_t(id, 'Not worn in 30 days', 'Belum dipakai 30 hari')),
+          SizedBox(
+            height: 96,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              children: [
+                for (final a in ['loafers', 'hat', 'glasses', 'jorts'])
+                  Container(
+                    width: 96,
+                    margin: const EdgeInsets.only(right: 10),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(color: context.palette.tile, borderRadius: BorderRadius.circular(18)),
+                    child: Image.asset('assets/samples/$a.png'),
+                  ),
+              ],
+            ),
+          ),
+          section(_t(id, 'Worn by kind', 'Dipakai per jenis')),
+          for (final (label, v) in bars)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 6),
+              child: Row(
+                children: [
+                  SizedBox(width: 80, child: Text(label, style: context.text.bodyMedium)),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: FractionallySizedBox(
+                        widthFactor: v,
+                        child: Container(height: 12, decoration: BoxDecoration(color: context.ink, borderRadius: BorderRadius.circular(6))),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Help extends StatelessWidget {
+  final bool id;
+
+  const _Help(this.id);
+
+  @override
+  Widget build(BuildContext context) {
+    final qs = id
+        ? ['Kenapa latar fotoku tidak hilang?', 'Bagaimana cara memindahkan ke ponsel baru?', 'Apa arti “Hilang”?', 'Bagaimana cara menghapus pakaian contoh?', 'Apakah fotoku diunggah?']
+        : ['Why didn’t the background lift away?', 'How do I move to a new phone?', 'What does “Missing” mean?', 'How do I remove the sample clothes?', 'Are my photos uploaded?'];
+    return _page(context, _t(id, 'Help', 'Bantuan'), [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: TextField(decoration: InputDecoration(hintText: _t(id, 'Search help', 'Cari bantuan'), prefixIcon: const Icon(AppIcons.search))),
+      ),
+      GroupedSection(
+        header: _t(id, 'Common questions', 'Pertanyaan umum'),
+        children: [
+          ListTile(
+            title: Text(qs[0]),
+            subtitle: Text(_t(id, 'Use a plain floor or bed in good light, with one piece in the photo. Busy patterns behind it make it harder.',
+                'Pakai lantai atau kasur polos dengan cahaya terang, satu pakaian per foto. Latar bermotif membuatnya lebih sulit.')),
+            trailing: Icon(Icons.expand_less_rounded, color: context.palette.tertiaryText),
+          ),
+          for (final q in qs.skip(1)) ListTile(title: Text(q), trailing: Icon(Icons.expand_more_rounded, color: context.palette.tertiaryText)),
+        ],
+      ),
+      GroupedSection(
+        header: _t(id, 'Still stuck?', 'Masih bingung?'),
+        children: [
+          ListTile(leading: const Icon(AppIcons.chat), title: Text(_t(id, 'Send feedback', 'Kirim masukan')), trailing: Icon(AppIcons.chevron, size: 14, color: context.palette.tertiaryText)),
+        ],
+      ),
+    ]);
+  }
+}
+
+class _Feedback extends StatelessWidget {
+  final bool id;
+
+  const _Feedback(this.id);
+
+  @override
+  Widget build(BuildContext context) {
+    return _page(
+      context,
+      _t(id, 'Send feedback', 'Kirim masukan'),
+      close: true,
+      actions: [TextButton(onPressed: () {}, child: Text(_t(id, 'Send', 'Kirim')))],
+      [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+          child: Wrap(
+            spacing: 8,
+            children: [
+              Pill(label: _t(id, 'Idea', 'Ide'), selected: true, onTap: () {}),
+              Pill(label: _t(id, 'Problem', 'Masalah'), selected: false, onTap: () {}),
+              Pill(label: _t(id, 'Other', 'Lainnya'), selected: false, onTap: () {}),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: TextField(
+            maxLines: 7,
+            controller: TextEditingController(
+              text: _t(id, 'It would be great to get a reminder the day my laundry is ready, and to see which laundromat loses the fewest clothes.',
+                  'Akan bagus kalau ada pengingat saat cucian siap, dan bisa lihat laundry mana yang paling jarang menghilangkan pakaian.'),
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            children: [
+              Container(
+                width: 72,
+                height: 96,
+                decoration: BoxDecoration(color: context.palette.tile, borderRadius: BorderRadius.circular(12)),
+                child: Icon(AppIcons.addPhoto, color: context.palette.secondaryText),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(_t(id, 'Add a screenshot (optional)', 'Tambah tangkapan layar (opsional)'),
+                    style: context.text.bodyMedium?.copyWith(color: context.palette.secondaryText)),
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+          child: Text(
+            _t(id, 'We read every message. Your closet and photos are never sent.', 'Kami membaca setiap pesan. Lemari dan fotomu tidak pernah dikirim.'),
+            style: context.text.bodySmall,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Legal extends StatelessWidget {
+  final bool id;
+  final bool privacy;
+
+  const _Legal(this.id, {required this.privacy});
+
+  @override
+  Widget build(BuildContext context) {
+    final sections = privacy
+        ? (id
+            ? [
+                ('Data di ponselmu', 'Pakaian, foto, cucian, dan gaya tersimpan hanya di ponselmu. FindMyFit tidak memiliki server dan tidak mengumpulkan data pribadi.'),
+                ('Kamera dan foto', 'Kamera dipakai hanya untuk memotret pakaian. Pemisahan latar dilakukan di ponselmu.'),
+                ('Cadangan', 'Cadangan hanya dibuat saat kamu mengekspornya, dan tersimpan di tempat yang kamu pilih.'),
+                ('Pertanyaan', 'Hubungi kami lewat Kirim masukan di Pengaturan.'),
+              ]
+            : [
+                ('Your data stays on your phone', 'Your clothes, photos, loads and saved fits are stored only on your phone. FindMyFit has no server and collects no personal data.'),
+                ('Camera and photos', 'The camera is used only to photograph your clothes. Lifting a piece off its background happens on your phone.'),
+                ('Backups', 'A backup is made only when you export one, and it goes where you choose to save it.'),
+                ('Questions', 'Reach us through Send feedback in Settings.'),
+              ])
+        : (id
+            ? [
+                ('Pakai FindMyFit', 'FindMyFit membantu mencatat pakaian dan cucianmu. Aplikasi ini disediakan apa adanya.'),
+                ('Kontenmu', 'Foto dan nama yang kamu tambahkan tetap milikmu.'),
+                ('Laundry', 'FindMyFit tidak berafiliasi dengan laundry mana pun dan tidak bertanggung jawab atas pakaian yang hilang.'),
+                ('Perubahan', 'Ketentuan ini bisa diperbarui. Kami akan memberi tahu di aplikasi.'),
+              ]
+            : [
+                ('Using FindMyFit', 'FindMyFit helps you keep track of your clothes and laundry. It is provided as is.'),
+                ('Your content', 'The photos and names you add stay yours.'),
+                ('Laundromats', 'FindMyFit isn’t tied to any laundromat and isn’t responsible for lost clothes.'),
+                ('Changes', 'These terms may be updated. We’ll let you know in the app.'),
+              ]);
+    return _page(context, privacy ? _t(id, 'Privacy Policy', 'Kebijakan Privasi') : _t(id, 'Terms of Use', 'Ketentuan Penggunaan'), [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+        child: Text(_t(id, 'Updated 17 December 2026', 'Diperbarui 17 Desember 2026'), style: context.text.bodySmall),
+      ),
+      for (final (h, p) in sections)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(h, style: context.text.titleMedium),
+              const SizedBox(height: 6),
+              Text(p, style: context.text.bodyLarge?.copyWith(color: context.palette.secondaryText, height: 1.4)),
+            ],
+          ),
+        ),
+    ]);
+  }
+}
+
+class _BackupError extends StatelessWidget {
+  final bool id;
+
+  const _BackupError(this.id);
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        _page(context, _t(id, 'Settings', 'Pengaturan'), [
+          GroupedSection(
+            header: _t(id, 'Backup', 'Cadangan'),
+            children: [
+              ListTile(leading: const Icon(AppIcons.share), title: Text(_t(id, 'Export backup', 'Ekspor cadangan'))),
+              ListTile(leading: const Icon(AppIcons.download), title: Text(_t(id, 'Import backup', 'Impor cadangan'))),
+            ],
+          ),
+        ]),
+        Positioned.fill(child: ColoredBox(color: Colors.black.withValues(alpha: 0.35))),
+        Center(
+          child: AlertDialog(
+            title: Text(_t(id, 'Can’t read this backup', 'Cadangan tidak bisa dibaca')),
+            content: Text(_t(id, 'The file is damaged or isn’t a FindMyFit backup. Nothing in your closet was changed.',
+                'File rusak atau bukan cadangan FindMyFit. Tidak ada yang berubah di lemarimu.')),
+            actions: [TextButton(onPressed: () {}, child: const Text('OK'))],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SignIn extends StatelessWidget {
+  final bool id;
+
+  const _SignIn(this.id);
+
+  @override
+  Widget build(BuildContext context) {
+    Widget button(IconData? icon, String label, {bool filled = false}) => SizedBox(
+          width: double.infinity,
+          child: filled
+              ? FilledButton.icon(onPressed: () {}, icon: Icon(icon, size: 22), label: Text(label))
+              : OutlinedButton.icon(onPressed: () {}, icon: Icon(icon, size: 22), label: Text(label)),
+        );
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(28, 0, 28, 8),
+          child: Column(
+            children: [
+              Align(alignment: Alignment.centerLeft, child: IconButton(onPressed: () {}, icon: const Icon(AppIcons.close))),
+              const Spacer(flex: 2),
+              _logo(context, 84),
+              const SizedBox(height: 28),
+              Text(_t(id, 'Keep your closet safe', 'Jaga lemarimu tetap aman'), textAlign: TextAlign.center, style: context.text.headlineMedium),
+              const SizedBox(height: 12),
+              Text(
+                _t(id, 'Sign in to back up your clothes and see them on all your devices.', 'Masuk untuk mencadangkan pakaianmu dan melihatnya di semua perangkat.'),
+                textAlign: TextAlign.center,
+                style: context.text.bodyLarge?.copyWith(color: context.palette.secondaryText),
+              ),
+              const Spacer(flex: 3),
+              button(Icons.apple, _t(id, 'Continue with Apple', 'Lanjut dengan Apple'), filled: true),
+              const SizedBox(height: 10),
+              button(Icons.g_mobiledata_rounded, _t(id, 'Continue with Google', 'Lanjut dengan Google')),
+              const SizedBox(height: 10),
+              button(Icons.mail_outline_rounded, _t(id, 'Continue with email', 'Lanjut dengan email')),
+              const SizedBox(height: 14),
+              Text(
+                _t(id, 'By continuing you agree to the Terms of Use and Privacy Policy.', 'Dengan lanjut, kamu setuju dengan Ketentuan Penggunaan dan Kebijakan Privasi.'),
+                textAlign: TextAlign.center,
+                style: context.text.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Sync extends StatelessWidget {
+  final bool id;
+
+  const _Sync(this.id);
+
+  @override
+  Widget build(BuildContext context) {
+    return _page(context, _t(id, 'Backup & sync', 'Cadangan & sinkron'), [
+      GroupedSection(
+        children: [
+          ListTile(
+            leading: CircleAvatar(backgroundColor: context.ink, child: Text('G', style: TextStyle(color: context.colors.surface))),
+            title: const Text('Gavin'),
+            subtitle: const Text('gavin@example.com'),
+          ),
+        ],
+      ),
+      GroupedSection(
+        header: _t(id, 'Backup', 'Cadangan'),
+        footer: _t(id, 'Last backup: today, 09:12 · 12 pieces, 3 loads, 2 fits', 'Cadangan terakhir: hari ini, 09.12 · 12 pakaian, 3 cucian, 2 gaya'),
+        children: [
+          SwitchListTile(value: true, onChanged: (_) {}, title: Text(_t(id, 'Back up automatically', 'Cadangkan otomatis'))),
+          SwitchListTile(value: true, onChanged: (_) {}, title: Text(_t(id, 'Include photos', 'Sertakan foto'))),
+          ListTile(leading: const Icon(Icons.cloud_upload_outlined), title: Text(_t(id, 'Back up now', 'Cadangkan sekarang'))),
+        ],
+      ),
+      GroupedSection(
+        header: _t(id, 'Devices', 'Perangkat'),
+        children: [
+          ListTile(leading: const Icon(Icons.phone_iphone_rounded), title: const Text('iPhone 16 Pro'), subtitle: Text(_t(id, 'This iPhone', 'iPhone ini'))),
+          ListTile(leading: const Icon(Icons.tablet_mac_rounded), title: const Text('iPad Air'), subtitle: Text(_t(id, 'Synced 2 hours ago', 'Sinkron 2 jam lalu'))),
+        ],
+      ),
+      GroupedSection(
+        children: [
+          ListTile(title: Text(_t(id, 'Sign out', 'Keluar'), style: TextStyle(color: context.palette.signal))),
+        ],
+      ),
+    ]);
+  }
+}
+
+class _Plus extends StatelessWidget {
+  final bool id;
+
+  const _Plus(this.id);
+
+  @override
+  Widget build(BuildContext context) {
+    final perks = [
+      (Icons.cloud_done_outlined, _t(id, 'Backup and sync', 'Cadangan dan sinkron'), _t(id, 'Your closet on every device.', 'Lemarimu di semua perangkat.')),
+      (Icons.insights_outlined, _t(id, 'Insights', 'Wawasan'), _t(id, 'What you wear, and what you don’t.', 'Yang kamu pakai, dan yang tidak.')),
+      (Icons.notifications_none_rounded, _t(id, 'Pick-up reminders', 'Pengingat ambil cucian'), _t(id, 'Never forget a load.', 'Tidak lupa satu cucian pun.')),
+      (AppIcons.fits, _t(id, 'Unlimited saved fits', 'Simpan gaya tanpa batas'), _t(id, 'And every board color.', 'Dan semua warna papan.')),
+    ];
+    Widget plan(String name, String price, String note, {bool chosen = false, String? badge}) => Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: context.palette.tile,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: chosen ? context.ink : Colors.transparent, width: 2),
+          ),
+          child: Row(
+            children: [
+              Icon(chosen ? AppIcons.checked : AppIcons.unchecked, color: context.ink),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(name, style: context.text.titleMedium),
+                        if (badge != null) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(color: context.ink, borderRadius: BorderRadius.circular(10)),
+                            child: Text(badge, style: context.text.labelSmall?.copyWith(color: context.colors.surface)),
+                          ),
+                        ],
+                      ],
+                    ),
+                    Text(note, style: context.text.bodySmall),
+                  ],
+                ),
+              ),
+              Text(price, style: context.text.titleSmall),
+            ],
+          ),
+        );
+    return Scaffold(
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+          children: [
+            Align(alignment: Alignment.centerLeft, child: IconButton(onPressed: () {}, icon: const Icon(AppIcons.close))),
+            Center(child: _logo(context, 64)),
+            const SizedBox(height: 14),
+            Text('FindMyFit Plus', textAlign: TextAlign.center, style: context.text.headlineMedium),
+            const SizedBox(height: 22),
+            for (final (icon, title, line) in perks)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Row(
+                  children: [
+                    Icon(icon, size: 26, color: context.ink),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [Text(title, style: context.text.titleSmall), Text(line, style: context.text.bodySmall)],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 8),
+            plan(_t(id, 'Yearly', 'Tahunan'), 'Rp149.000', _t(id, 'Rp12.417 a month', 'Rp12.417 per bulan'), chosen: true, badge: _t(id, 'Save 37%', 'Hemat 37%')),
+            const SizedBox(height: 10),
+            plan(_t(id, 'Monthly', 'Bulanan'), 'Rp19.900', _t(id, 'Cancel anytime', 'Batal kapan saja')),
+            const SizedBox(height: 20),
+            FilledButton(onPressed: () {}, child: Text(_t(id, 'Try free for 7 days', 'Coba gratis 7 hari'))),
+            const SizedBox(height: 10),
+            Text(
+              _t(id, 'Billed through the App Store after the trial. Cancel anytime in Settings.',
+                  'Ditagih lewat App Store setelah masa coba. Batal kapan saja di Pengaturan.'),
+              textAlign: TextAlign.center,
+              style: context.text.bodySmall,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              _t(id, 'Restore purchases  ·  Terms  ·  Privacy', 'Pulihkan pembelian  ·  Ketentuan  ·  Privasi'),
+              textAlign: TextAlign.center,
+              style: context.text.bodySmall?.copyWith(color: context.palette.secondaryText),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeScreen extends StatelessWidget {
+  final bool id;
+
+  const _HomeScreen(this.id);
+
+  @override
+  Widget build(BuildContext context) {
+    const dark = Color(0xFF1D1D1F), sub = Color(0xFF6E6E73);
+    final style = context.text;
+    Widget widgetCard({required double width, required Widget child}) => Container(
+          width: width,
+          height: 170,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
+          child: child,
+        );
+    Widget icon(Color c, String label, {Widget? child}) => SizedBox(
+          width: 70,
+          child: Column(
+            children: [
+              Container(width: 62, height: 62, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(15)), child: child),
+              const SizedBox(height: 5),
+              Text(label, style: style.labelSmall?.copyWith(color: Colors.white), maxLines: 1),
+            ],
+          ),
+        );
+    return Scaffold(
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF7F95B8), Color(0xFFC5B3D6), Color(0xFFF0CDB8)]),
+        ),
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(22, MediaQuery.paddingOf(context).top + 18, 22, 0),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  widgetCard(
+                    width: 170,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(children: [Image.asset('assets/brand/logo_mark.png', width: 18), const Spacer(), Text('2', style: style.headlineMedium?.copyWith(color: dark))]),
+                        const Spacer(),
+                        Text(_t(id, 'At the laundry', 'Di laundry'), style: style.titleSmall?.copyWith(color: dark)),
+                        Text(_t(id, 'Load 2 · 3 pieces', 'Cucian 2 · 3 item'), style: style.bodySmall?.copyWith(color: sub)),
+                        Text(_t(id, '1 missing', '1 hilang'), style: style.bodySmall?.copyWith(color: const Color(0xFFD70015))),
+                      ],
+                    ),
+                  ),
+                  widgetCard(
+                    width: 170,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(_t(id, 'Hamper', 'Keranjang'), style: style.titleSmall?.copyWith(color: dark)),
+                        Text(_t(id, '3 to wash', '3 perlu dicuci'), style: style.bodySmall?.copyWith(color: sub)),
+                        const Spacer(),
+                        Row(
+                          children: [
+                            for (final a in ['tee', 'floral', 'jorts'])
+                              Expanded(child: Padding(padding: const EdgeInsets.all(2), child: Image.asset('assets/samples/$a.png', height: 52))),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              widgetCard(
+                width: double.infinity,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(_t(id, 'Today’s fit', 'Gaya hari ini'), style: style.titleMedium?.copyWith(color: dark)),
+                          Text(_t(id, 'Clean and ready', 'Bersih dan siap'), style: style.bodySmall?.copyWith(color: sub)),
+                          const Spacer(),
+                          Text(_t(id, 'Tap to shuffle', 'Ketuk untuk acak'), style: style.labelMedium?.copyWith(color: sub)),
+                        ],
+                      ),
+                    ),
+                    for (final a in ['shirt', 'blackjeans', 'loafers'])
+                      Container(
+                        width: 62,
+                        height: 120,
+                        margin: const EdgeInsets.only(left: 6),
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(color: const Color(0xFFF2F2F4), borderRadius: BorderRadius.circular(14)),
+                        child: Image.asset('assets/samples/$a.png'),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  icon(Colors.white, 'FindMyFit', child: Padding(padding: const EdgeInsets.all(8), child: Image.asset('assets/brand/logo_mark.png'))),
+                  icon(Colors.white.withValues(alpha: 0.35), ''),
+                  icon(Colors.white.withValues(alpha: 0.35), ''),
+                  icon(Colors.white.withValues(alpha: 0.35), ''),
+                ],
+              ),
+              const Spacer(),
+              Container(
+                margin: const EdgeInsets.only(bottom: 26),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(32)),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [for (var i = 0; i < 4; i++) Container(width: 62, height: 62, decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.4), borderRadius: BorderRadius.circular(15)))],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
