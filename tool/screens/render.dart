@@ -4,9 +4,13 @@
 // status bar and home indicator, in light and dark, English and
 // Indonesian, plus one overview board per set.
 //
-//   flutter test tool/screens/render_test.dart
+//   flutter test tool/screens
 //
-// Out: design-export/<Set>/NN Name.png and design-export/Boards/<Set>.png.
+// Each set is its own small test file, so the four run at the same time.
+//
+// Out: design-export/UI (screens and boards), design-export/Wireframes (the
+// same screens as wireframes, PNG and SVG) and a README listing them all.
+// Light-EN also writes the README.
 // Needs macOS (Apple's SF font from the system).
 import 'dart:convert';
 import 'dart:io';
@@ -37,6 +41,7 @@ import 'package:smart_laundry_tracker/theme/app_theme.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'mockups.dart';
+import 'wireframe.dart';
 
 const _screen = Size(402, 874);
 const _out = 'design-export';
@@ -151,7 +156,7 @@ class _Board extends StatelessWidget {
   }
 }
 
-void main() {
+void exportSet({required String lang, required bool dark}) {
   testWidgets('export screens', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     GoogleFonts.config.allowRuntimeFetching = false;
@@ -173,11 +178,9 @@ void main() {
     tester.view.viewPadding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
     addTearDown(tester.view.reset);
 
-    final only = Platform.environment['LANGS']?.split(',');
-    for (final (lang, dark) in [('en', false), ('en', true), ('id', false), ('id', true)]) {
-      if (only != null && !only.contains(lang)) continue;
+    {
       final set = '${dark ? 'Dark' : 'Light'} · ${lang == 'en' ? 'English' : 'Indonesian'}';
-      final dir = Directory('$_out/${dark ? 'Dark' : 'Light'}-${lang.toUpperCase()}')..createSync(recursive: true);
+      final dir = Directory('$_out/UI/${dark ? 'Dark' : 'Light'}-${lang.toUpperCase()}')..createSync(recursive: true);
       final real = <(String, Uint8List)>[];
       final shots = <(String, Uint8List)>[];
       final frame = GlobalKey();
@@ -190,6 +193,7 @@ void main() {
       }
 
       final built = <(String, Uint8List)>[];
+      final wires = Map<Uint8List, (Uint8List, String)>.identity();
       Future<void> shot(String name) async {
         // Pictures decode off the fake clock: give them a moment.
         for (var i = 0; i < 3; i++) {
@@ -201,6 +205,19 @@ void main() {
           final image = await boundary.toImage(pixelRatio: 3);
           return (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
         });
+        if (!dark) {
+          // The same screen as a wireframe, read from its layout.
+          final wire = Wireframe.of(boundary);
+          final recorder = ui.PictureRecorder();
+          final canvas = Canvas(recorder)..scale(3);
+          wire.paint(canvas);
+          final picture = recorder.endRecording();
+          final bytes = await tester.runAsync(() async {
+            final image = await picture.toImage((wire.size.width * 3).round(), (wire.size.height * 3).round());
+            return (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
+          });
+          wires[png!] = (bytes!, wire.svg(name));
+        }
         real.add((name, png!));
         built.add((name, png));
       }
@@ -431,6 +448,7 @@ void main() {
       }
 
       // Built and designed screens together, in the order of the app.
+      final wireShots = <(String, Uint8List)>[];
       final ordered = <(String, Uint8List)>[];
       final realOnly = built.take(built.length - designed.length).toList();
       for (var i = 0; i <= realOnly.length; i++) {
@@ -443,9 +461,22 @@ void main() {
         final label = '${(i + 1).toString().padLeft(2, '0')} $name';
         File('${dir.path}/$label.png').writeAsBytesSync(png);
         shots.add((label, png));
+        if (wires[png] case (final wire, final svg)) {
+          final at = '$_out/Wireframes/${lang.toUpperCase()}';
+          File('$at/PNG/$label.png')
+            ..parent.createSync(recursive: true)
+            ..writeAsBytesSync(wire);
+          File('$at/SVG/$label.svg')
+            ..parent.createSync(recursive: true)
+            ..writeAsStringSync(svg);
+          wireShots.add((label, wire));
+        }
       }
+      final drawn = {for (final m in mockups) m.name};
+      final index = [for (final (label, _) in shots) '$label  -  ${drawn.contains(label.substring(3)) ? 'Design' : 'Built'}'];
 
       // ------------------------------------------------ the board
+      Future<void> board(String title, List<(String, Uint8List)> shots, String path) async {
       await tester.pumpWidget(const SizedBox());
       final boardKey = GlobalKey();
       tester.view.physicalSize = const Size(64 * 2 + _Board.columns * _Board.frame + (_Board.columns - 1) * _Board.gap, 4400) * 2;
@@ -454,7 +485,7 @@ void main() {
         Directionality(
           textDirection: TextDirection.ltr,
           child: SingleChildScrollView(
-            child: RepaintBoundary(key: boardKey, child: _Board(title: 'UI screens · $set · ${shots.length} screens', shots: shots, dark: dark)),
+            child: RepaintBoundary(key: boardKey, child: _Board(title: title, shots: shots, dark: dark)),
           ),
         ),
       );
@@ -469,10 +500,35 @@ void main() {
         final image = await b.toImage(pixelRatio: 2);
         return (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
       });
-      Directory('$_out/Boards').createSync(recursive: true);
-      File('$_out/Boards/${dark ? 'Dark' : 'Light'}-${lang.toUpperCase()}.png').writeAsBytesSync(boardPng!);
+      File(path)
+        ..parent.createSync(recursive: true)
+        ..writeAsBytesSync(boardPng!);
       tester.view.physicalSize = _screen * 3;
       tester.view.devicePixelRatio = 3;
+      }
+
+      await board('UI screens · $set · ${shots.length} screens', shots, '$_out/UI/Boards/${dark ? 'Dark' : 'Light'}-${lang.toUpperCase()}.png');
+      if (wireShots.isNotEmpty) {
+        await board('Wireframes · ${lang == 'en' ? 'English' : 'Indonesian'} · ${wireShots.length} screens', wireShots, '$_out/Wireframes/Boards/${lang.toUpperCase()}.png');
+      }
+      if (lang == 'en' && !dark) {
+        File('$_out/README.txt').writeAsStringSync('''
+FindMyFit design files
+
+UI/          Every screen, 1206x2622 (iPhone 16 Pro at 3x), in four sets:
+             Light-EN, Dark-EN, Light-ID, Dark-ID. Boards/ has one overview each.
+Wireframes/  The same screens as wireframes, EN and ID. PNG/ to look at,
+             SVG/ to open in Figma or Sketch as editable layers.
+App icons/   Icon options: light, dark and tinted, plus two sheets to choose from.
+
+Built  = drawn by the app's own code.
+Design = drawn in the app's style, not built into the app yet.
+
+${index.join('\n')}
+
+Not FindMyFit's own: SF Pro font (Apple), Phosphor icons (MIT).
+''');
+      }
     }
     debugDefaultTargetPlatformOverride = null;
   }, timeout: const Timeout(Duration(minutes: 20)));
