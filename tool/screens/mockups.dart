@@ -30,6 +30,7 @@ final List<Mockup> mockups = [
   (after: 0, name: 'Launch', lightChrome: false, build: (id) => const _Launch()),
   (after: 7, name: 'Permission · Camera', lightChrome: false, build: (id) => _CameraPermission(id)),
   (after: 7, name: 'Permission · Notifications', lightChrome: false, build: (id) => _NotifyPermission(id)),
+  (after: 8, name: 'Tip · Wore it', lightChrome: false, build: (id) => _Tip(id)),
   (after: 16, name: 'Add · Camera', lightChrome: true, build: (id) => _Camera(id)),
   (after: 16, name: 'Add · Lifting out', lightChrome: false, build: (id) => _Lifting(id, failed: false)),
   (after: 16, name: 'Add · No piece found', lightChrome: false, build: (id) => _Lifting(id, failed: true)),
@@ -39,12 +40,20 @@ final List<Mockup> mockups = [
   (after: 25, name: 'Insights', lightChrome: false, build: (id) => _Insights(id)),
   (after: 27, name: 'Settings · Help', lightChrome: false, build: (id) => _Help(id)),
   (after: 27, name: 'Settings · Send feedback', lightChrome: false, build: (id) => _Feedback(id)),
+  (after: 27, name: 'Settings · Reminders', lightChrome: false, build: (id) => _Reminders(id)),
+  (after: 27, name: 'Settings · Laundromats', lightChrome: false, build: (id) => _Laundromats(id)),
   (after: 27, name: 'Settings · Privacy Policy', lightChrome: false, build: (id) => _Legal(id, privacy: true)),
   (after: 27, name: 'Settings · Terms of Use', lightChrome: false, build: (id) => _Legal(id, privacy: false)),
   (after: 27, name: 'Error · Backup can’t be read', lightChrome: false, build: (id) => _BackupError(id)),
   (after: 27, name: 'Account · Sign in', lightChrome: false, build: (id) => _SignIn(id)),
+  (after: 27, name: 'Account · Email', lightChrome: false, build: (id) => _Email(id)),
+  (after: 27, name: 'Account · Check your email', lightChrome: false, build: (id) => _Code(id)),
+  (after: 27, name: 'Account · Signed in', lightChrome: false, build: (id) => _SignedIn(id)),
   (after: 27, name: 'Account · Backup & sync', lightChrome: false, build: (id) => _Sync(id)),
+  (after: 27, name: 'Account · Delete account', lightChrome: false, build: (id) => _DeleteAccount(id)),
   (after: 27, name: 'Premium · FindMyFit Plus', lightChrome: false, build: (id) => _Plus(id)),
+  (after: 27, name: 'Premium · Welcome to Plus', lightChrome: false, build: (id) => _ThankYou(id)),
+  (after: 27, name: 'Premium · Manage Plus', lightChrome: false, build: (id) => _ManagePlus(id)),
   (after: 27, name: 'Home Screen · Widgets', lightChrome: true, build: (id) => _HomeScreen(id)),
 ];
 
@@ -894,8 +903,10 @@ class _Sync extends StatelessWidget {
         ],
       ),
       GroupedSection(
+        footer: _t(id, 'Signed in with email. Your closet stays on this iPhone if you sign out.', 'Masuk dengan email. Lemarimu tetap di iPhone ini kalau kamu keluar.'),
         children: [
-          ListTile(title: Text(_t(id, 'Sign out', 'Keluar'), style: TextStyle(color: context.palette.signal))),
+          ListTile(title: Text(_t(id, 'Sign out', 'Keluar'))),
+          ListTile(title: Text(_t(id, 'Delete account', 'Hapus akun'), style: TextStyle(color: context.palette.signal))),
         ],
       ),
     ]);
@@ -1125,6 +1136,357 @@ class _HomeScreen extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------- account flow
+
+class _Email extends StatelessWidget {
+  final bool id;
+
+  const _Email(this.id);
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(leading: const Icon(AppIcons.back)),
+      body: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(_t(id, 'What’s your email?', 'Apa emailmu?'), style: context.text.headlineMedium),
+            const SizedBox(height: 10),
+            Text(_t(id, 'We’ll send a code to sign you in. No password to remember.', 'Kami kirim kode untuk masuk. Tanpa kata sandi.'),
+                style: context.text.bodyLarge?.copyWith(color: context.palette.secondaryText)),
+            const SizedBox(height: 28),
+            TextField(
+              controller: TextEditingController(text: 'gavin@example.com'),
+              decoration: InputDecoration(labelText: _t(id, 'Email', 'Email'), prefixIcon: const Icon(Icons.mail_outline_rounded)),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(width: double.infinity, child: FilledButton(onPressed: () {}, child: Text(_t(id, 'Send code', 'Kirim kode')))),
+            const SizedBox(height: 14),
+            Center(child: TextButton(onPressed: () {}, child: Text(_t(id, 'Use a passkey instead', 'Pakai passkey saja')))),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Code extends StatelessWidget {
+  final bool id;
+
+  const _Code(this.id);
+
+  @override
+  Widget build(BuildContext context) {
+    const typed = ['4', '8', '2', '', '', ''];
+    return Scaffold(
+      appBar: AppBar(leading: const Icon(AppIcons.back)),
+      body: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(_t(id, 'Check your email', 'Cek emailmu'), style: context.text.headlineMedium),
+            const SizedBox(height: 10),
+            Text(_t(id, 'Enter the 6-digit code we sent to gavin@example.com.', 'Masukkan 6 angka yang kami kirim ke gavin@example.com.'),
+                style: context.text.bodyLarge?.copyWith(color: context.palette.secondaryText)),
+            const SizedBox(height: 32),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                for (final (i, d) in typed.indexed)
+                  Container(
+                    width: 48,
+                    height: 58,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: context.palette.tile,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: i == 3 ? context.ink : Colors.transparent, width: 2),
+                    ),
+                    child: Text(d, style: context.text.headlineSmall),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            Center(child: Text(_t(id, 'Resend code in 0:42', 'Kirim ulang dalam 0:42'), style: context.text.bodyMedium?.copyWith(color: context.palette.secondaryText))),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SignedIn extends StatelessWidget {
+  final bool id;
+
+  const _SignedIn(this.id);
+
+  @override
+  Widget build(BuildContext context) => _Explainer(
+        art: _disc(context, AppIcons.allFound),
+        title: _t(id, 'You’re signed in', 'Kamu sudah masuk'),
+        body: _t(id, '8 pieces, 1 load and 2 fits are backed up. They’ll show up on any device you sign in on.',
+            '8 pakaian, 1 cucian dan 2 gaya sudah dicadangkan. Semuanya muncul di perangkat mana pun kamu masuk.'),
+        primary: _t(id, 'Done', 'Selesai'),
+      );
+}
+
+class _DeleteAccount extends StatelessWidget {
+  final bool id;
+
+  const _DeleteAccount(this.id);
+
+  @override
+  Widget build(BuildContext context) {
+    final points = id
+        ? [
+            ('Cadanganmu dihapus', 'Pakaian, foto, cucian dan gaya di server kami dihapus dalam 30 hari. Kami kirim email saat selesai.'),
+            ('Lemari di iPhone ini tetap ada', 'Semua yang tersimpan di ponsel ini tidak ikut terhapus.'),
+            ('Langganan tetap berjalan', 'FindMyFit Plus ditagih oleh Apple. Batalkan di Pengaturan › Apple ID › Langganan agar tidak diperpanjang.'),
+          ]
+        : [
+            ('Your backup is deleted', 'Clothes, photos, loads and fits on our servers are erased within 30 days. We’ll email you when it’s done.'),
+            ('This iPhone keeps its closet', 'Everything saved on this phone stays where it is.'),
+            ('Your subscription keeps running', 'FindMyFit Plus is billed by Apple. Cancel it in Settings › Apple ID › Subscriptions so it doesn’t renew.'),
+          ];
+    return Scaffold(
+      appBar: AppBar(leading: const Icon(AppIcons.back), title: Text(_t(id, 'Delete account', 'Hapus akun'))),
+      body: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (h, p) in points)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(h, style: context.text.titleMedium),
+                    const SizedBox(height: 4),
+                    Text(p, style: context.text.bodyMedium?.copyWith(color: context.palette.secondaryText)),
+                  ],
+                ),
+              ),
+            const Spacer(),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: context.palette.signal, foregroundColor: Colors.white),
+                onPressed: () {},
+                child: Text(_t(id, 'Delete account', 'Hapus akun')),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Center(child: TextButton(onPressed: () {}, child: Text(_t(id, 'Cancel', 'Batal')))),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------ premium
+
+class _ThankYou extends StatelessWidget {
+  final bool id;
+
+  const _ThankYou(this.id);
+
+  @override
+  Widget build(BuildContext context) => _Explainer(
+        art: _logo(context, 96),
+        title: _t(id, 'Welcome to Plus', 'Selamat datang di Plus'),
+        body: _t(id, 'Lifetime access is yours. Backup, insights and pick-up reminders are on.',
+            'Akses selamanya milikmu. Cadangan, wawasan dan pengingat ambil cucian sudah aktif.'),
+        primary: _t(id, 'Start using Plus', 'Mulai pakai Plus'),
+      );
+}
+
+class _ManagePlus extends StatelessWidget {
+  final bool id;
+
+  const _ManagePlus(this.id);
+
+  @override
+  Widget build(BuildContext context) {
+    final more = Icon(AppIcons.chevron, size: 14, color: context.palette.tertiaryText);
+    return _page(context, 'FindMyFit Plus', [
+      GroupedSection(
+        header: _t(id, 'Your plan', 'Paketmu'),
+        footer: _t(id, 'Renews on 21 January 2027 for Rp15.000. Billed through the App Store.', 'Diperpanjang 21 Januari 2027 seharga Rp15.000. Ditagih lewat App Store.'),
+        children: [
+          ListTile(title: Text(_t(id, 'Monthly', 'Bulanan')), trailing: Text('Rp15.000', style: context.text.bodyMedium)),
+          ListTile(title: Text(_t(id, 'Switch to Lifetime', 'Ganti ke Selamanya')), subtitle: const Text('Rp100.000'), trailing: more),
+        ],
+      ),
+      GroupedSection(
+        children: [
+          ListTile(title: Text(_t(id, 'Manage in App Store', 'Kelola di App Store')), trailing: more),
+          ListTile(title: Text(_t(id, 'Restore purchases', 'Pulihkan pembelian'))),
+          ListTile(title: Text(_t(id, 'Request a refund', 'Minta pengembalian dana')), trailing: more),
+        ],
+      ),
+    ]);
+  }
+}
+
+// ----------------------------------------------------------- settings
+
+class _Reminders extends StatelessWidget {
+  final bool id;
+
+  const _Reminders(this.id);
+
+  @override
+  Widget build(BuildContext context) {
+    return _page(context, _t(id, 'Reminders', 'Pengingat'), [
+      GroupedSection(
+        footer: _t(id, 'A nudge when a load has been at the laundromat this long.', 'Pengingat saat cucian sudah selama ini di laundry.'),
+        children: [
+          SwitchListTile(value: true, onChanged: (_) {}, title: Text(_t(id, 'Pick-up reminders', 'Pengingat ambil cucian'))),
+          ListTile(title: Text(_t(id, 'Remind me after', 'Ingatkan setelah')), trailing: Text(_t(id, '2 days', '2 hari'), style: context.text.bodyMedium?.copyWith(color: context.palette.secondaryText))),
+        ],
+      ),
+      GroupedSection(
+        children: [
+          SwitchListTile(value: true, onChanged: (_) {}, title: Text(_t(id, 'Missing pieces', 'Pakaian hilang')), subtitle: Text(_t(id, 'When a check ends with something missing', 'Saat cek selesai dan ada yang hilang'))),
+          SwitchListTile(value: false, onChanged: (_) {}, title: Text(_t(id, 'Full hamper', 'Keranjang penuh')), subtitle: Text(_t(id, 'When 10 or more pieces are waiting', 'Saat 10 pakaian atau lebih menunggu'))),
+        ],
+      ),
+    ]);
+  }
+}
+
+class _Laundromats extends StatelessWidget {
+  final bool id;
+
+  const _Laundromats(this.id);
+
+  @override
+  Widget build(BuildContext context) {
+    final more = Icon(AppIcons.chevron, size: 14, color: context.palette.tertiaryText);
+    return _page(context, _t(id, 'Laundromats', 'Laundry'), [
+      GroupedSection(
+        footer: _t(id, 'Pick one when you drop off a load. Missing pieces are counted per place.', 'Pilih saat mengantar cucian. Pakaian hilang dihitung per tempat.'),
+        children: [
+          ListTile(leading: const Icon(AppIcons.laundry), title: const Text('Sparkle Laundry'), subtitle: Text(_t(id, '3 loads · 1 missing', '3 cucian · 1 hilang')), trailing: more),
+          ListTile(leading: const Icon(AppIcons.laundry), title: const Text('Kilat Laundry'), subtitle: Text(_t(id, '1 load · nothing missing', '1 cucian · tidak ada yang hilang')), trailing: more),
+          ListTile(leading: const Icon(AppIcons.add), title: Text(_t(id, 'Add laundromat', 'Tambah laundry'))),
+        ],
+      ),
+    ]);
+  }
+}
+
+// --------------------------------------------------------------- tips
+
+/// A tip where it applies, the way Apple prefers to teach: in place,
+/// once, and easy to close.
+class _Tip extends StatelessWidget {
+  final bool id;
+
+  const _Tip(this.id);
+
+  @override
+  Widget build(BuildContext context) {
+    final pad = MediaQuery.paddingOf(context);
+    Widget tile(String asset, String name, {bool button = false}) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AspectRatio(
+              aspectRatio: 1,
+              child: Container(
+                decoration: BoxDecoration(color: context.palette.tile, borderRadius: BorderRadius.circular(22)),
+                padding: const EdgeInsets.all(16),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Image.asset('assets/samples/$asset.png'),
+                    if (button)
+                      Align(
+                        alignment: Alignment.bottomRight,
+                        child: Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(color: context.colors.surface, shape: BoxShape.circle),
+                          child: Icon(AppIcons.hamper, size: 17, color: context.ink),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(name, style: context.text.titleSmall),
+          ],
+        );
+    return Scaffold(
+      body: Stack(
+        children: [
+          ListView(
+            padding: EdgeInsets.fromLTRB(16, pad.top + 40, 16, 0),
+            children: [
+              Text(_t(id, 'Gavin’s Closet', 'Lemari Gavin'), style: context.text.displaySmall),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(child: tile('shirt', _t(id, 'Striped shirt', 'Kemeja garis'), button: true)),
+                  const SizedBox(width: 12),
+                  Expanded(child: tile('denims', _t(id, 'Blue jeans', 'Jeans biru'), button: true)),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(child: tile('floral', _t(id, 'Floral shirt', 'Kemeja bunga'), button: true)),
+                  const SizedBox(width: 12),
+                  Expanded(child: tile('loafers', _t(id, 'Brown loafers', 'Loafer cokelat'))),
+                ],
+              ),
+            ],
+          ),
+          // The tip, pointing at the first hamper button.
+          Positioned(
+            left: 24,
+            right: 24,
+            top: pad.top + 286,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+              decoration: BoxDecoration(
+                color: context.colors.surface,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.16), blurRadius: 30, offset: const Offset(0, 10))],
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(AppIcons.hamper, color: context.ink),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(_t(id, 'Wore it?', 'Sudah dipakai?'), style: context.text.titleSmall),
+                        const SizedBox(height: 2),
+                        Text(_t(id, 'Tap the hamper and it waits there until laundry day.', 'Ketuk keranjang, lalu ia menunggu di sana sampai hari laundry.'),
+                            style: context.text.bodyMedium?.copyWith(color: context.palette.secondaryText)),
+                      ],
+                    ),
+                  ),
+                  Icon(AppIcons.close, size: 18, color: context.palette.tertiaryText),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
