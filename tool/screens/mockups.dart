@@ -270,7 +270,7 @@ class _Camera extends StatelessWidget {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child: Container(width: 48, height: 48, color: const Color(0xFF2C2C2E), child: Image.asset('assets/samples/tee.png')),
+                  child: Container(width: 48, height: 48, color: const Color(0xFF2C2C2E), child: Image.asset('assets/samples/shirt.png')),
                 ),
                 Container(
                   width: 78,
@@ -427,10 +427,10 @@ class _Story extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final pieces = [
-      _piece('tee', _t(id, 'White tee', 'Kaus putih'), GarmentCategory.tops),
+      _piece('shirt', _t(id, 'Striped shirt', 'Kemeja garis'), GarmentCategory.tops),
       _piece('denims', _t(id, 'Blue jeans', 'Jeans biru'), GarmentCategory.bottoms),
-      _piece('sneakers', 'Adidas Spezial', GarmentCategory.shoes),
-      _piece('cap', _t(id, 'White cap', 'Topi putih'), GarmentCategory.hats),
+      _piece('loafers', _t(id, 'Brown loafers', 'Loafer cokelat'), GarmentCategory.shoes),
+      _piece('watch', _t(id, 'Silver watch', 'Jam perak'), GarmentCategory.watches),
     ];
     final pad = MediaQuery.paddingOf(context);
     return Scaffold(
@@ -546,8 +546,8 @@ class _Insights extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 26, 20, 10),
           child: Text(title, style: context.text.titleMedium),
         );
-    final worn = [('tee', _t(id, 'White tee', 'Kaus putih'), 9), ('denims', _t(id, 'Blue jeans', 'Jeans biru'), 7), ('sneakers', 'Adidas Spezial', 6)];
-    final bars = [(_t(id, 'Tops', 'Atasan'), 0.9), (_t(id, 'Bottoms', 'Bawahan'), 0.7), (_t(id, 'Shoes', 'Sepatu'), 0.5), (_t(id, 'Hats', 'Topi'), 0.25)];
+    final worn = [('shirt', _t(id, 'Striped shirt', 'Kemeja garis'), 9), ('denims', _t(id, 'Blue jeans', 'Jeans biru'), 7), ('loafers', _t(id, 'Brown loafers', 'Loafer cokelat'), 6)];
+    final bars = [(_t(id, 'Tops', 'Atasan'), 0.9), (_t(id, 'Bottoms', 'Bawahan'), 0.7), (_t(id, 'Shoes', 'Sepatu'), 0.5), (_t(id, 'Watches', 'Jam tangan'), 0.25)];
     return Scaffold(
       body: ListView(
         padding: EdgeInsets.fromLTRB(0, MediaQuery.paddingOf(context).top + 10, 0, 40),
@@ -589,7 +589,7 @@ class _Insights extends StatelessWidget {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               children: [
-                for (final a in ['loafers', 'hat', 'glasses', 'jorts'])
+                for (final a in ['floral', 'jorts', 'glasses', 'blackjeans'])
                   Container(
                     width: 96,
                     margin: const EdgeInsets.only(right: 10),
@@ -1070,7 +1070,7 @@ class _HomeScreen extends StatelessWidget {
                         const Spacer(),
                         Row(
                           children: [
-                            for (final a in ['tee', 'floral', 'jorts'])
+                            for (final a in ['floral', 'jorts', 'shirt'])
                               Expanded(child: Padding(padding: const EdgeInsets.all(2), child: Image.asset('assets/samples/$a.png', height: 52))),
                           ],
                         ),

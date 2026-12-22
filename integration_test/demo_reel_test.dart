@@ -91,8 +91,8 @@ void main() {
     await drag(closetScroll, const Offset(0, 420), after: 800);
     await tap(find.descendant(of: closet, matching: find.text('Wardrobe')), 2600);
     await tap(find.descendant(of: closet, matching: find.text('Grid')), 1600);
-    // Wore the tee: into the hamper, the tab counts it.
-    await tap(find.descendant(of: tile('White tee'), matching: find.byType(Tooltip)), 2200);
+    // Wore the shirt: into the hamper, the tab counts it.
+    await tap(find.descendant(of: tile('Striped shirt'), matching: find.byType(Tooltip)), 2200);
     // Down a little, and open the jeans.
     await drag(closetScroll, const Offset(0, -330), ms: 800);
     await tap(find.descendant(of: tile('Blue jeans'), matching: find.byType(Pressable)), 2200);

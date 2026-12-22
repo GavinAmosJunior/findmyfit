@@ -317,11 +317,11 @@ void exportSet({required String lang, required bool dark}) {
       await shot('Closet · Sort');
       await tester.tapAt(const Offset(30, 400));
       await settle(800);
-      GarmentSheet.show(ctx(), named('tee').id);
+      GarmentSheet.show(ctx(), named('shirt').id);
       await settle(1200);
       await shot('Piece · Details');
       await back();
-      GarmentFormScreen.openEdit(ctx(), named('tee'));
+      GarmentFormScreen.openEdit(ctx(), named('shirt'));
       await settle(1500);
       await shot('Piece · Edit');
       await back();
@@ -336,8 +336,8 @@ void exportSet({required String lang, required bool dark}) {
       await settle(300);
 
       // ------------------------------------------------ fits
-      state.toggleFit([named('tee').id, named('denims').id, named('sneakers').id, named('cap').id, named('watch').id]);
-      state.toggleFit([named('shirt').id, named('blackjeans').id, named('loafers').id, named('glasses').id]);
+      state.toggleFit([named('shirt').id, named('denims').id, named('loafers').id, named('glasses').id, named('watch').id]);
+      state.toggleFit([named('floral').id, named('blackjeans').id, named('loafers').id]);
       shell.goTo(HomeShellState.fitsTab);
       await settle(1500);
       await shot('Fits · Fit Shuffle');
@@ -370,14 +370,14 @@ void exportSet({required String lang, required bool dark}) {
       final load = state.activeBatches.first;
       BatchScreen.open(ctx(), load.id);
       await settle(1200);
-      await tester.tap(find.descendant(of: find.byType(BatchScreen), matching: find.text(Samples.name('shirt', s1))));
+      await tester.tap(find.descendant(of: find.byType(BatchScreen), matching: find.text(Samples.name('blackjeans', s1))));
       await settle(800);
       await shot('Laundry · Check a load');
       await back();
       // One piece didn't come back; another was given up on.
       final missing = named('blackjeans')..status = GarmentStatus.missing;
       state.updateGarment(missing);
-      final lost = named('floral')..status = GarmentStatus.lost;
+      final lost = named('jorts')..status = GarmentStatus.lost;
       state.updateGarment(lost);
       MissingScreen.open(ctx());
       await settle(1200);

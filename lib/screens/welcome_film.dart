@@ -268,7 +268,7 @@ class AppFilm extends StatelessWidget {
     // The app's Shuffle: each rail spins a couple of turns and lands on a
     // new piece, easing out over a second (the second rail a beat longer).
     // The hangers are the app's damped pendulums, driven by the rail.
-    double topAt(double secs) => _seg(secs / filmSeconds, taps[0] + 0.01, taps[0] + 0.01 + 1.0 / filmSeconds, Curves.easeOutCubic) * 10;
+    double topAt(double secs) => _seg(secs / filmSeconds, taps[0] + 0.01, taps[0] + 0.01 + 1.0 / filmSeconds, Curves.easeOutCubic) * 11;
     double bottomAt(double secs) => _seg(secs / filmSeconds, taps[0] + 0.01, taps[0] + 0.01 + 1.22 / filmSeconds, Curves.easeOutCubic) * 5;
     final secs = t * filmSeconds;
     final top = topAt(secs), bottom = bottomAt(secs);
@@ -555,7 +555,7 @@ class _ClosetScreen extends StatelessWidget {
   /// A piece left out of the grid, while it's on its way in.
   final int? hide;
 
-  static const _pieces = ['tee', 'denims', 'floral', 'sneakers', 'cap', 'watch'];
+  static const _pieces = ['shirt', 'denims', 'floral', 'loafers', 'glasses', 'watch'];
   static const _tile = (_sw - 32 - 12) / 2, _top = 168.0, _row = _tile + 56;
 
   static Offset _cell(int i) => Offset(16 + (i % 2) * (_tile + 12), _top + (i ~/ 2) * _row);
@@ -627,7 +627,7 @@ class _ClosetScreen extends StatelessWidget {
             top: Offset.lerp(_cell(0), _TabBar.tabCenter(2) - const Offset(_tile / 2, _tile / 2), Curves.easeInOutCubic.transform(gone))!.dy,
             child: Opacity(
               opacity: 1 - _seg(gone, 0.7, 1, Curves.linear),
-              child: Transform.scale(scale: 1 - 0.85 * Curves.easeIn.transform(gone), child: _Tile('tee', size: _tile)),
+              child: Transform.scale(scale: 1 - 0.85 * Curves.easeIn.transform(gone), child: _Tile('shirt', size: _tile)),
             ),
           ),
         _TabBar(s: s, hamperCount: hamperCount, hamperPop: hamperPop),
@@ -663,7 +663,7 @@ class _FitsScreen extends StatelessWidget {
           left: 0,
           right: 0,
           top: 190,
-          child: _Rail(items: const ['tee', 'shirt', 'floral'], position: top, swing: swingTop),
+          child: _Rail(items: const ['shirt', 'floral'], position: top, swing: swingTop),
         ),
         Positioned(
           left: 0,

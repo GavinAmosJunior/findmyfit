@@ -23,24 +23,21 @@ abstract final class Samples {
       (g.imageUrl?.contains('/sample_') ?? false) ||
       [..._closet, ..._hamper, ..._laundry].any((p) => p.en == g.name || p.id == g.name);
 
+  // Plain pieces only: nothing with a brand or a logo on it.
   static const List<_Sample> _closet = [
-    (asset: 'tee', en: 'White tee', id: 'Kaus putih', category: GarmentCategory.tops),
+    (asset: 'shirt', en: 'Striped shirt', id: 'Kemeja garis', category: GarmentCategory.tops),
+    (asset: 'floral', en: 'Floral shirt', id: 'Kemeja bunga', category: GarmentCategory.tops),
     (asset: 'denims', en: 'Blue jeans', id: 'Jeans biru', category: GarmentCategory.bottoms),
-    (asset: 'sneakers', en: 'Adidas Spezial', id: 'Adidas Spezial', category: GarmentCategory.shoes),
-    (asset: 'loafers', en: 'Loafers', id: 'Sepatu loafer', category: GarmentCategory.shoes),
-    (asset: 'cap', en: 'White cap', id: 'Topi putih', category: GarmentCategory.hats),
-    (asset: 'hat', en: 'Vietnam hat', id: 'Caping', category: GarmentCategory.hats),
+    (asset: 'loafers', en: 'Brown loafers', id: 'Loafer cokelat', category: GarmentCategory.shoes),
     (asset: 'glasses', en: 'Glasses', id: 'Kacamata', category: GarmentCategory.accessories),
-    (asset: 'watch', en: 'Casio watch', id: 'Jam Casio', category: GarmentCategory.watches),
+    (asset: 'watch', en: 'Silver watch', id: 'Jam perak', category: GarmentCategory.watches),
   ];
 
   static const List<_Sample> _hamper = [
-    (asset: 'floral', en: 'Floral shirt', id: 'Kemeja bunga', category: GarmentCategory.tops),
     (asset: 'jorts', en: 'Jorts', id: 'Celana jeans pendek', category: GarmentCategory.bottoms),
   ];
 
   static const List<_Sample> _laundry = [
-    (asset: 'shirt', en: 'Striped shirt', id: 'Kemeja garis', category: GarmentCategory.tops),
     (asset: 'blackjeans', en: 'Black jeans', id: 'Jeans hitam', category: GarmentCategory.bottoms),
   ];
 
@@ -50,7 +47,7 @@ abstract final class Samples {
 
   /// The pieces shown on the welcome's last page.
   static List<String> get preview =>
-      [for (final a in ['tee', 'denims', 'floral', 'sneakers', 'loafers', 'cap']) 'assets/samples/$a.png'];
+      [for (final a in ['shirt', 'floral', 'denims', 'loafers', 'glasses', 'watch']) 'assets/samples/$a.png'];
 
   /// A sample's name in the app's language, by its art's name.
   static String name(String asset, S s) {

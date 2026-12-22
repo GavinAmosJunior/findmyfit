@@ -518,9 +518,9 @@ void main() {
     expect(state.welcomeDone, isTrue);
     expect(state.userName, 'Gavin');
     expect(find.text('Gavin’s Closet'), findsOneWidget);
-    expect(state.garments, hasLength(12));
-    expect(state.countOf(GarmentStatus.dirtyHamper), 2);
-    expect(state.countOf(GarmentStatus.inLaundry), 2);
+    expect(state.garments, hasLength(8));
+    expect(state.countOf(GarmentStatus.dirtyHamper), 1);
+    expect(state.countOf(GarmentStatus.inLaundry), 1);
     expect(state.activeBatches, hasLength(1));
     expect(find.byType(AppTabBar), findsOneWidget);
     expect(find.text('Clear samples in Settings'), findsOneWidget);
@@ -572,7 +572,7 @@ void main() {
     final s = S.of(tester.element(find.byType(HomeShell)));
     await tester.runAsync(() => Samples.add(state, s));
     await tester.pumpAndSettle();
-    expect(state.garments, hasLength(13));
+    expect(state.garments, hasLength(9));
 
     await tester.longPress(find.byIcon(AppIcons.settings));
     await tester.pumpAndSettle();
