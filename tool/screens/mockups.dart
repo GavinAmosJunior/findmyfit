@@ -125,13 +125,8 @@ class _Note extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 38,
-            height: 38,
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(9)),
-            child: Image.asset('assets/brand/logo_mark.png'),
-          ),
+          // The app's own icon, as notifications show it.
+          ClipRSuperellipse(borderRadius: BorderRadius.circular(9), child: Image.asset('assets/brand/app_icon.png', width: 38, height: 38)),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -1111,7 +1106,7 @@ class _HomeScreen extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  icon(Colors.white, 'FindMyFit', child: Padding(padding: const EdgeInsets.all(8), child: Image.asset('assets/brand/logo_mark.png'))),
+                  icon(Colors.transparent, 'FindMyFit', child: ClipRSuperellipse(borderRadius: BorderRadius.circular(15), child: Image.asset('assets/brand/app_icon.png'))),
                   icon(Colors.white.withValues(alpha: 0.35), ''),
                   icon(Colors.white.withValues(alpha: 0.35), ''),
                   icon(Colors.white.withValues(alpha: 0.35), ''),
