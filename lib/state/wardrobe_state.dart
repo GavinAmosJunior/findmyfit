@@ -24,6 +24,7 @@ class WardrobeState extends ChangeNotifier {
   static const _keyClosetSort = 'closet_sort_v1';
   static const _keyUserName = 'user_name_v1';
   static const _keySamples = 'sample_ids_v1';
+  static const _keyCameraExplained = 'camera_explained_v1';
 
   /// The extra rows Fit Shuffle shows besides tops and bottoms.
   static const extraRails = [
@@ -50,6 +51,7 @@ class WardrobeState extends ChangeNotifier {
   String _closetSort = 'mine';
   String _userName = '';
   bool _welcomeDone = false;
+  bool _cameraExplained = false;
   final Set<String> _sampleIds = {};
 
   /// How Closet shows your clothes: 'grid' or 'wardrobe'.
@@ -94,6 +96,16 @@ class WardrobeState extends ChangeNotifier {
 
   void finishWelcome() {
     _welcomeDone = true;
+    _changed();
+  }
+
+  /// Whether we've said why the camera is needed. Said once, before the
+  /// phone asks for permission.
+  bool get cameraExplained => _cameraExplained;
+
+  void setCameraExplained() {
+    if (_cameraExplained) return;
+    _cameraExplained = true;
     _changed();
   }
 
@@ -215,6 +227,9 @@ class WardrobeState extends ChangeNotifier {
       _sampleIds
         ..clear()
         ..addAll(prefs.getStringList(_keySamples) ?? const []);
+      // Anyone with photos of their own has met the camera already.
+      _cameraExplained =
+          prefs.getBool(_keyCameraExplained) ?? _garments.any((g) => g.imageUrl != null && !_isSample(g));
       _rails
         ..clear()
         ..addAll((prefs.getStringList(_keyRails) ?? []).map(GarmentCategory.fromString).where(extraRails.contains));
@@ -290,6 +305,7 @@ class WardrobeState extends ChangeNotifier {
       await prefs.setString(_keyUserName, _userName);
       await prefs.setBool(_keyWelcomeDone, _welcomeDone);
       await prefs.setStringList(_keySamples, _sampleIds.toList());
+      await prefs.setBool(_keyCameraExplained, _cameraExplained);
     } catch (e) {
       debugPrint('Error saving wardrobe storage: $e');
     }

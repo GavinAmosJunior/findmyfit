@@ -263,7 +263,7 @@ class S {
   String get close => _t('Close', 'Tutup');
   String get flash => _t('Flash', 'Lampu kilat');
   String get switchCamera => _t('Switch camera', 'Ganti kamera');
-  String get cameraHint => _t('Lay it flat on a plain surface', 'Letakkan rata di permukaan polos');
+  String get cameraHint => _t('Lay one piece flat', 'Letakkan satu pakaian rata');
   String get nameHint => _t('Blue denim jacket', 'Jaket denim biru');
   String get nameRequired => _t('Give it a name', 'Beri nama dulu');
   String get alreadyDirty => _t('It’s dirty — put in hamper', 'Kotor — masukkan ke keranjang');
@@ -272,7 +272,19 @@ class S {
   String addedCount(int n) => _id ? '$n ditambahkan' : '$n added';
   String added(String name) => _t('$name added', '$name ditambahkan');
   String queueProgress(int current, int total) => _id ? 'Foto $current dari $total' : 'Photo $current of $total';
-  String get liftingOut => _t('Removing background…', 'Menghapus latar…');
+  String get liftingOut => _t('Lifting out…', 'Memisahkan…');
+  String get cameraWhy => _t(
+      'FindMyFit uses the camera to photograph each piece and lift it off the background. Your photos stay on your phone.',
+      'FindMyFit memakai kamera untuk memotret tiap pakaian dan memisahkan latarnya. Fotomu tetap di ponselmu.');
+  String get cameraOffTitle => _t('Camera is off', 'Kamera mati');
+  String get cameraOffBody => _t(
+      'Allow camera access in Settings to snap your clothes. You can still pick photos from your library.',
+      'Izinkan akses kamera di Pengaturan untuk memotret pakaian. Kamu tetap bisa memilih foto dari galeri.');
+  String get openSettings => _t('Open Settings', 'Buka Pengaturan');
+  String get noPieceTitle => _t('No piece found', 'Pakaian tidak ditemukan');
+  String get noPieceBody => _t('Try a plain background and good light, with one piece in the frame.',
+      'Coba latar polos dan cahaya terang, dengan satu pakaian di foto.');
+  String get useAsIs => _t('Use as is', 'Pakai apa adanya');
   String get rotate => _t('Rotate', 'Putar');
   String get library => _t('Library', 'Galeri');
   String get cutoutLabel => _t('Cutout', 'Potong');

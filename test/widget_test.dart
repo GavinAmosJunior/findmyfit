@@ -27,7 +27,7 @@ Future<WardrobeState> _loadedState() async {
 void main() {
   setUp(() {
     // Most tests start past the welcome; the welcome's own tests clear this.
-    SharedPreferences.setMockInitialValues({'welcome_done_v1': true});
+    SharedPreferences.setMockInitialValues({'welcome_done_v1': true, 'camera_explained_v1': true});
     GoogleFonts.config.allowRuntimeFetching = false;
     // Tests have no camera: use the phone's picker path.
     GarmentFormScreen.ownCamera = false;

@@ -20,12 +20,16 @@ class CameraView extends StatefulWidget {
   /// phone's own camera instead.
   final VoidCallback onUnavailable;
 
+  /// The person has said no to the camera.
+  final VoidCallback onDenied;
+
   const CameraView({
     super.key,
     required this.onPhoto,
     required this.onLibrary,
     required this.onClose,
     required this.onUnavailable,
+    required this.onDenied,
   });
 
   @override
@@ -58,7 +62,9 @@ class _CameraViewState extends State<CameraView> with WidgetsBindingObserver, Si
       await _open();
     } catch (e) {
       debugPrint('Camera unavailable: $e');
-      if (mounted) widget.onUnavailable();
+      if (!mounted) return;
+      final denied = e is CameraException && e.code.startsWith('CameraAccess');
+      denied ? widget.onDenied() : widget.onUnavailable();
     }
   }
 

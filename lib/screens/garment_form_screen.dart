@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
+import 'package:app_settings/app_settings.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -14,6 +15,7 @@ import '../services/image_store.dart';
 import '../state/app_scope.dart';
 import '../theme/app_theme.dart';
 import '../widgets/dialogs.dart';
+import '../widgets/explainer.dart';
 import '../widgets/garment_image.dart';
 import '../widgets/pill.dart';
 import 'camera_view.dart';
@@ -90,6 +92,10 @@ class _GarmentFormScreenState extends State<GarmentFormScreen> {
   bool _cameraOpen = false;
   bool _cameraAuto = false;
 
+  // The camera was turned off for this app: say so, and how to turn it on.
+  bool _cameraDenied = false;
+  late final AppLifecycleListener _lifecycle;
+
   // The garment where it stood and how it moved, for the lift; and whether
   // the lift is still to play for this photo.
   Uint8List? _inPlace;
@@ -98,6 +104,9 @@ class _GarmentFormScreenState extends State<GarmentFormScreen> {
 
   // Set when no garment was found in this photo; trying again won't help.
   bool _noGarment = false;
+
+  // No garment was found, and the plain photo was picked anyway.
+  bool _asIs = false;
   Future<void>? _liftDone;
   int _photoToken = 0;
   bool _saving = false;
@@ -116,6 +125,12 @@ class _GarmentFormScreenState extends State<GarmentFormScreen> {
   @override
   void initState() {
     super.initState();
+    // Back from Settings: the camera may be allowed now.
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (_cameraDenied && mounted) setState(() => _cameraDenied = false);
+      },
+    );
     final g = widget.editing;
     _category = g?.category ?? _lastCategory;
     if (g != null) {
@@ -140,6 +155,7 @@ class _GarmentFormScreenState extends State<GarmentFormScreen> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _name.dispose();
     _brand.dispose();
     _notes.dispose();
@@ -164,7 +180,10 @@ class _GarmentFormScreenState extends State<GarmentFormScreen> {
   }
 
   void _cameraClosed() {
-    setState(() => _cameraOpen = false);
+    setState(() {
+      _cameraOpen = false;
+      _cameraDenied = false;
+    });
     if (_cameraAuto) _closeIfUntouched();
   }
 
@@ -260,6 +279,7 @@ class _GarmentFormScreenState extends State<GarmentFormScreen> {
       _useCutout = true;
       _turns = 0;
       _noGarment = false;
+      _asIs = false;
       _busy = false;
     });
     if (Cutout.supported) {
@@ -289,7 +309,8 @@ class _GarmentFormScreenState extends State<GarmentFormScreen> {
       _geometry = result.geometry;
       _playLift = stored != null && result.geometry != null;
     });
-    if (!asked && _name.text.isEmpty && !_nameFocus.hasFocus) {
+    // With no piece found, the choice to retake comes before the name.
+    if (!asked && !_choosing && _name.text.isEmpty && !_nameFocus.hasFocus) {
       // Let the lift play (about 1.5 s), then ask for the name.
       final wait = stored == null || MediaQuery.disableAnimationsOf(context)
           ? Duration.zero
@@ -311,6 +332,17 @@ class _GarmentFormScreenState extends State<GarmentFormScreen> {
     final bytes = await ImageStore.read(ref);
     if (bytes == null || !mounted) return;
     _liftDone = _lift(bytes, _photoToken, asked: true);
+  }
+
+  /// Nothing was found in a new photo: retake it, or use it as it is.
+  bool get _choosing => _noGarment && !_asIs && !_isEdit && _image != null;
+
+  void _useAsIs() {
+    HapticFeedback.selectionClick();
+    setState(() => _asIs = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _nameFocus.requestFocus();
+    });
   }
 
   void _toggleCutout() {
@@ -335,6 +367,7 @@ class _GarmentFormScreenState extends State<GarmentFormScreen> {
     _turns = 0;
     _lifting = false;
     _noGarment = false;
+    _asIs = false;
     _liftDone = null;
     _inPlace = null;
     _geometry = null;
@@ -519,51 +552,58 @@ class _GarmentFormScreenState extends State<GarmentFormScreen> {
                         children: [
                           _photoArea(context, s),
                           const SizedBox(height: 20),
-                          TextField(
-                            controller: _name,
-                            focusNode: _nameFocus,
-                            textCapitalization: TextCapitalization.sentences,
-                            textInputAction: _isEdit ? TextInputAction.done : TextInputAction.next,
-                            style: context.text.bodyLarge,
-                            onChanged: (_) {
-                              if (_showNameError) setState(() => _showNameError = false);
-                            },
-                            onSubmitted: (_) => _isEdit ? _saveEdit() : _add(next: true),
-                            decoration: InputDecoration(
-                              labelText: s.name,
-                              hintText: s.nameHint,
-                              errorText: _showNameError ? s.nameRequired : null,
+                          if (_choosing)
+                            _NoPiece(
+                              onRetake: _hasCamera ? _takePhoto : _choosePhotos,
+                              onUseAsIs: _useAsIs,
+                            )
+                          else ...[
+                            TextField(
+                              controller: _name,
+                              focusNode: _nameFocus,
+                              textCapitalization: TextCapitalization.sentences,
+                              textInputAction: _isEdit ? TextInputAction.done : TextInputAction.next,
+                              style: context.text.bodyLarge,
+                              onChanged: (_) {
+                                if (_showNameError) setState(() => _showNameError = false);
+                              },
+                              onSubmitted: (_) => _isEdit ? _saveEdit() : _add(next: true),
+                              decoration: InputDecoration(
+                                labelText: s.name,
+                                hintText: s.nameHint,
+                                errorText: _showNameError ? s.nameRequired : null,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 16),
-                          Text(s.category, style: context.text.labelMedium),
-                          const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              for (final c in GarmentCategory.values)
-                                Pill(
-                                  icon: categoryIcon(c),
-                                  label: s.categoryLabel(c),
-                                  selected: _category == c,
-                                  onTap: () => setState(() => _category = c),
-                                ),
+                            const SizedBox(height: 16),
+                            Text(s.category, style: context.text.labelMedium),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                for (final c in GarmentCategory.values)
+                                  Pill(
+                                    icon: categoryIcon(c),
+                                    label: s.categoryLabel(c),
+                                    selected: _category == c,
+                                    onTap: () => setState(() => _category = c),
+                                  ),
+                              ],
+                            ),
+                            if (!_isEdit) ...[
+                              const SizedBox(height: 8),
+                              SwitchListTile.adaptive(
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(s.alreadyDirty),
+                                value: _dirty,
+                                onChanged: (v) => setState(() => _dirty = v),
+                              ),
                             ],
-                          ),
-                          if (!_isEdit) ...[
-                            const SizedBox(height: 8),
-                            SwitchListTile.adaptive(
-                              contentPadding: EdgeInsets.zero,
-                              title: Text(s.alreadyDirty),
-                              value: _dirty,
-                              onChanged: (v) => setState(() => _dirty = v),
-                            ),
                           ],
                         ],
                       ),
                     ),
-                    if (!_isEdit)
+                    if (!_isEdit && !_choosing)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
                         child: Row(
@@ -600,15 +640,38 @@ class _GarmentFormScreenState extends State<GarmentFormScreen> {
               position: Tween(begin: const Offset(0, 1), end: Offset.zero).animate(anim),
               child: child,
             ),
-            child: _cameraOpen
-                ? CameraView(
+            child: !_cameraOpen
+                ? const SizedBox.shrink(key: ValueKey('no-camera'))
+                : _cameraDenied
+                ? Explainer(
+                    key: const ValueKey('camera-off'),
+                    art: Explainer.disc(context, AppIcons.cameraOff),
+                    title: s.cameraOffTitle,
+                    body: s.cameraOffBody,
+                    primary: s.openSettings,
+                    onPrimary: AppSettings.openAppSettings,
+                    secondary: s.choosePhotos,
+                    onSecondary: _cameraLibrary,
+                    onClose: _cameraClosed,
+                    closeLabel: s.close,
+                  )
+                : !AppScope.of(context).cameraExplained
+                ? Explainer(
+                    key: const ValueKey('camera-why'),
+                    art: Explainer.disc(context, AppIcons.camera),
+                    title: s.stepAddTitle,
+                    body: s.cameraWhy,
+                    primary: s.continueLabel,
+                    onPrimary: AppScope.read(context).setCameraExplained,
+                  )
+                : CameraView(
                     key: const ValueKey('camera'),
                     onPhoto: _cameraPhoto,
                     onLibrary: _cameraLibrary,
                     onClose: _cameraClosed,
                     onUnavailable: _cameraUnavailable,
-                  )
-                : const SizedBox.shrink(key: ValueKey('no-camera')),
+                    onDenied: () => setState(() => _cameraDenied = true),
+                  ),
           ),
         ],
       ),
@@ -779,28 +842,76 @@ class _GarmentFormScreenState extends State<GarmentFormScreen> {
             ],
           )
         else
-        Row(
-          children: [
-            if (_hasCamera) ...[
+          Row(
+            children: [
+              if (_hasCamera) ...[
+                Expanded(
+                  child: TextButton.icon(
+                    onPressed: _busy ? null : _takePhoto,
+                    icon: const Icon(AppIcons.cameraOutline),
+                    label: Text(s.takePhoto),
+                  ),
+                ),
+              ],
               Expanded(
                 child: TextButton.icon(
-                  onPressed: _busy ? null : _takePhoto,
-                  icon: const Icon(AppIcons.cameraOutline),
-                  label: Text(s.takePhoto),
+                  onPressed: _busy ? null : _choosePhotos,
+                  icon: const Icon(AppIcons.library),
+                  label: Text(!_hasCamera && hasPhoto ? s.changePhoto : s.choosePhotos),
+                ),
+              ),
+              if (inQueue) TextButton(onPressed: _busy ? null : _skip, child: Text(s.skip)),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+/// Nothing to lift out of this photo: how to get a better one, or keep it.
+class _NoPiece extends StatelessWidget {
+  final VoidCallback onRetake;
+  final VoidCallback onUseAsIs;
+
+  const _NoPiece({required this.onRetake, required this.onUseAsIs});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(color: context.palette.tile, borderRadius: BorderRadius.circular(20)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(AppIcons.warning, color: context.palette.signal, size: 20),
+              const SizedBox(width: 8),
+              Expanded(child: Text(s.noPieceTitle, style: context.text.titleSmall)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(s.noPieceBody, style: context.text.bodyMedium?.copyWith(color: context.palette.secondaryText)),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton(onPressed: onRetake, child: Text(s.retake)),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton(
+                  // White on the gray card, or it would melt into it.
+                  style: OutlinedButton.styleFrom(backgroundColor: context.colors.surface),
+                  onPressed: onUseAsIs,
+                  child: Text(s.useAsIs),
                 ),
               ),
             ],
-            Expanded(
-              child: TextButton.icon(
-                onPressed: _busy ? null : _choosePhotos,
-                icon: const Icon(AppIcons.library),
-                label: Text(!_hasCamera && hasPhoto ? s.changePhoto : s.choosePhotos),
-              ),
-            ),
-            if (inQueue) TextButton(onPressed: _busy ? null : _skip, child: Text(s.skip)),
-          ],
-        ),
-      ],
+          ),
+        ],
+      ),
     );
   }
 }
