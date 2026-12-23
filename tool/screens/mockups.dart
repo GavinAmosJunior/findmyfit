@@ -27,7 +27,7 @@ Garment _piece(String asset, String name, GarmentCategory c) => Garment(
 String _t(bool id, String en, String idn) => id ? idn : en;
 
 final List<Mockup> mockups = [
-  (after: 0, name: 'Launch', lightChrome: false, build: (id) => const _Launch()),
+  (after: 0, name: 'Launch', lightChrome: false, build: (id) => _Launch(id)),
   (after: 7, name: 'Permission · Camera', lightChrome: false, build: (id) => _CameraPermission(id)),
   (after: 7, name: 'Permission · Notifications', lightChrome: false, build: (id) => _NotifyPermission(id)),
   (after: 8, name: 'Tip · Wore it', lightChrome: false, build: (id) => _Tip(id)),
@@ -190,10 +190,30 @@ Widget _page(BuildContext context, String title, List<Widget> children, {List<Wi
 // ------------------------------------------------------------ screens
 
 class _Launch extends StatelessWidget {
-  const _Launch();
+  final bool id;
+
+  const _Launch(this.id);
 
   @override
-  Widget build(BuildContext context) => Scaffold(body: Center(child: _logo(context, 104)));
+  Widget build(BuildContext context) => Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _logo(context, 148),
+              const SizedBox(height: 6),
+              Text('FindMyFit', style: context.text.displaySmall?.copyWith(fontSize: 40, fontWeight: FontWeight.w700, letterSpacing: -1)),
+              const SizedBox(height: 8),
+              Text(
+                _t(id, 'Every piece, accounted for.', 'Setiap pakaian, selalu terlacak.'),
+                style: context.text.titleMedium?.copyWith(color: context.palette.secondaryText, fontWeight: FontWeight.w400),
+              ),
+              // Sits a little above the middle, where the eye rests.
+              const SizedBox(height: 56),
+            ],
+          ),
+        ),
+      );
 }
 
 class _CameraPermission extends StatelessWidget {
