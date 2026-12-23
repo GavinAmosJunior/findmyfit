@@ -15,8 +15,11 @@ import '../widgets/dialogs.dart';
 import '../widgets/grouped_section.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
+import 'feedback_screen.dart';
+import 'help_screen.dart';
 import 'insights_screen.dart';
 import 'laundromats_screen.dart';
+import 'legal_screen.dart';
 import 'reminders_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -113,7 +116,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       backup = await BackupService.pick();
     } catch (_) {
-      if (mounted) showMessage(context, s.importFailed);
+      if (mounted) await _backupUnreadable();
       return;
     }
     if (backup == null || !mounted) return;
@@ -133,10 +136,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await BackupService.restore(state, backup);
       if (mounted) showMessage(context, s.importDone);
     } catch (_) {
-      if (mounted) showMessage(context, s.importFailed);
+      if (mounted) await _backupUnreadable();
     } finally {
       if (mounted) setState(() => _working = false);
     }
+  }
+
+  Future<void> _backupUnreadable() {
+    final s = S.of(context);
+    return showNotice(context, title: s.importFailedTitle, body: s.importFailedBody, okLabel: s.ok);
   }
 
   /// Changes the name the Closet is called by.
@@ -353,12 +361,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
           GroupedSection(
+            header: s.help,
+            children: [
+              _link(context, AppIcons.help, s.help, const HelpScreen()),
+              ListTile(
+                leading: const Icon(AppIcons.chat),
+                title: Text(s.sendFeedback),
+                trailing: Icon(AppIcons.chevron, size: 14, color: context.palette.tertiaryText),
+                onTap: () => FeedbackScreen.open(context),
+              ),
+            ],
+          ),
+          GroupedSection(
             header: s.about,
             children: [
               ListTile(
                 title: const Text('FindMyFit'),
                 subtitle: Text(s.aboutBody),
               ),
+              _link(context, AppIcons.privacy, s.privacyPolicy, const LegalScreen(privacy: true)),
+              _link(context, AppIcons.terms, s.termsOfUse, const LegalScreen(privacy: false)),
             ],
           ),
           if (_working) const Center(child: CircularProgressIndicator.adaptive()),

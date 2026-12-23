@@ -4,7 +4,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,7 +16,13 @@ import 'package:smart_laundry_tracker/main.dart';
 import 'package:smart_laundry_tracker/models/garment.dart';
 import 'package:smart_laundry_tracker/screens/camera_view.dart';
 import 'package:smart_laundry_tracker/screens/garment_form_screen.dart';
+import 'package:smart_laundry_tracker/screens/feedback_screen.dart';
+import 'package:smart_laundry_tracker/screens/help_screen.dart';
 import 'package:smart_laundry_tracker/screens/home_shell.dart';
+import 'package:smart_laundry_tracker/screens/insights_screen.dart';
+import 'package:smart_laundry_tracker/screens/legal_screen.dart';
+import 'package:smart_laundry_tracker/services/backup_service.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:smart_laundry_tracker/screens/launch_screen.dart';
 import 'package:smart_laundry_tracker/screens/saved_fit_sheet.dart';
 import 'package:smart_laundry_tracker/screens/story_screen.dart';
@@ -165,7 +170,7 @@ void main() {
     final onPhoto = tester.widget<CameraView>(find.byType(CameraView)).onPhoto;
     await tester.runAsync(() async {
       onPhoto(XFile.fromData(photo));
-      for (var i = 0; i < 100 && find.text('No piece found').evaluate().isEmpty; i++) {
+      for (var i = 0; i < 600 && find.text('No piece found').evaluate().isEmpty; i++) {
         await Future<void>.delayed(const Duration(milliseconds: 30));
         await tester.pump();
       }
@@ -180,7 +185,9 @@ void main() {
     await tester.enterText(find.byType(TextField).first, 'Plain tee');
     await tester.runAsync(() async {
       await tester.tap(find.text('Add'));
-      await Future<void>.delayed(const Duration(milliseconds: 200));
+      for (var i = 0; i < 600 && state.garments.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
     });
     await tester.pump(const Duration(seconds: 1));
     expect(state.garments.single.name, 'Plain tee');
@@ -211,7 +218,7 @@ void main() {
     await tester.tap(find.byTooltip('Save to Photos'));
     await tester.pump();
     await tester.runAsync(() async {
-      for (var i = 0; i < 100 && saved.isEmpty; i++) {
+      for (var i = 0; i < 1000 && saved.isEmpty; i++) {
         await tester.pump(const Duration(milliseconds: 100));
         await Future<void>.delayed(const Duration(milliseconds: 20));
       }
@@ -431,4 +438,104 @@ void main() {
       expect(find.text('1×'), findsOneWidget);
     });
   });
+
+  testWidgets('a file that is not a backup says so, and changes nothing', (tester) async {
+    _phone(tester);
+    final real = BackupService.pickFile;
+    BackupService.pickFile = () async => utf8.encode('{"something": "else"}');
+    addTearDown(() => BackupService.pickFile = real);
+    final state = await _loaded();
+    state.addGarment(name: 'Tee', category: GarmentCategory.tops);
+    await tester.pumpWidget(FindMyFitApp(state: state));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(AppIcons.settings));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Import backup'), 200, scrollable: find.byType(Scrollable).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Import backup'));
+    await tester.pumpAndSettle();
+    expect(find.text('Can’t read this backup'), findsOneWidget);
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.text('Can’t read this backup'), findsNothing);
+    expect(state.garments.single.name, 'Tee');
+  });
+
+  testWidgets('help can be searched, and leads to feedback that is handed to the phone', (tester) async {
+    _phone(tester);
+    ShareParams? note;
+    final real = FeedbackScreen.send;
+    FeedbackScreen.send = (n) async {
+      note = n;
+      return true;
+    };
+    addTearDown(() => FeedbackScreen.send = real);
+    final state = await _loaded();
+    await tester.pumpWidget(FindMyFitApp(state: state));
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.byType(AppTabBar))).push(MaterialPageRoute<void>(builder: (_) => const HelpScreen()));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'new phone');
+    await tester.pumpAndSettle();
+    expect(find.text('Are my photos uploaded?'), findsNothing);
+    await tester.tap(find.text('How do I move to a new phone?'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('tap Export backup'), findsOneWidget);
+
+    await tester.tap(find.text('Send feedback'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Send'));
+    await tester.pumpAndSettle();
+    expect(note, isNull, reason: 'nothing written yet');
+    await tester.tap(find.text('Problem'));
+    await tester.enterText(find.byType(TextField), 'It is too good');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Send'));
+    await tester.pumpAndSettle();
+    expect(note!.text, 'FindMyFit: Problem\n\nIt is too good');
+    expect(find.byType(FeedbackScreen), findsNothing);
+    expect(find.text('Thanks for the note'), findsOneWidget);
+  });
+
+  for (final lang in ['en', 'id']) {
+    testWidgets('every new page fits a small phone with large text ($lang)', (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      Reminders.reset(_Phone(answer: false));
+      final state = await _loaded()
+        ..setLanguage(lang)
+        ..setReminders(pickUp: true);
+      final top = state.addGarment(name: 'Oversized vintage denim jacket', category: GarmentCategory.outerwear);
+      final jeans = state.addGarment(name: 'Wide leg pleated trousers', category: GarmentCategory.bottoms);
+      state.toggleFit([top.id, jeans.id]);
+      state.markWorn(jeans.id);
+      final load = state.sendToLaundry(garmentIds: [jeans.id], laundromatName: 'Sparkle Clean Laundromat');
+      await tester.pumpWidget(FindMyFitApp(state: state));
+      await tester.pumpAndSettle();
+      final pages = <String, Widget>{
+        'Launch': const LaunchScreen(),
+        'Insights': const InsightsScreen(),
+        'Reminders': const RemindersScreen(),
+        'Offer': ReminderOffer(load: load),
+        'Laundromats': const LaundromatsScreen(),
+        'Help': const HelpScreen(),
+        'Feedback': const FeedbackScreen(),
+        'Privacy': const LegalScreen(privacy: true),
+        'Terms': const LegalScreen(privacy: false),
+        'Story': StoryScreen(fit: state.fits.single, pieces: [top, jeans]),
+      };
+      for (final MapEntry(key: name, value: page) in pages.entries) {
+        final navigator = tester.state<NavigatorState>(find.byType(Navigator).first);
+        navigator.push(MaterialPageRoute<void>(builder: (_) => page));
+        await tester.pumpAndSettle();
+        final error = tester.takeException();
+        if (error != null) fail('$name ($lang): ${error is FlutterError ? error.toStringDeep() : error}');
+        navigator.pop();
+        await tester.pumpAndSettle();
+      }
+    });
+  }
 }

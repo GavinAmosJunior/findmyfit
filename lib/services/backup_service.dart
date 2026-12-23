@@ -1,7 +1,7 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../state/wardrobe_state.dart';
@@ -36,12 +36,19 @@ class BackupService {
     ));
   }
 
+  /// Swappable, since tests have no Files app.
+  @visibleForTesting
+  static Future<Uint8List?> Function() pickFile = () async {
+    final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['json']);
+    return files.isEmpty ? null : files.first.readAsBytes();
+  };
+
   /// Lets the person pick a backup file. Returns its parsed contents, or
   /// null if they cancelled. Throws [FormatException] for other files.
   static Future<Map<String, dynamic>?> pick() async {
-    final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['json']);
-    if (files.isEmpty) return null;
-    final text = utf8.decode(await files.first.readAsBytes());
+    final file = await pickFile();
+    if (file == null) return null;
+    final text = utf8.decode(file);
     final decoded = jsonDecode(text);
     if (decoded is! Map<String, dynamic> || decoded['format'] != WardrobeState.backupFormat) {
       throw const FormatException('Not a FindMyFit backup');

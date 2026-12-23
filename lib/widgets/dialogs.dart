@@ -47,6 +47,27 @@ Future<bool> confirmAction(
   return result ?? false;
 }
 
+/// Says something that needs to be read before going on, with one button.
+Future<void> showNotice(BuildContext context, {required String title, required String body, required String okLabel}) {
+  final ios = Theme.of(context).platform == TargetPlatform.iOS;
+  return showAdaptiveDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog.adaptive(
+      title: Text(title),
+      content: Text(body),
+      actions: [
+        ios
+            ? CupertinoDialogAction(
+                isDefaultAction: true,
+                onPressed: () => Navigator.pop(context),
+                child: Text(okLabel),
+              )
+            : TextButton(onPressed: () => Navigator.pop(context), child: Text(okLabel)),
+      ],
+    ),
+  );
+}
+
 /// Shows a short message at the bottom, optionally with an Undo-style action.
 void showMessage(BuildContext context, String message, {String? actionLabel, VoidCallback? onAction}) =>
     showMessageOn(ScaffoldMessenger.of(context), message, actionLabel: actionLabel, onAction: onAction);

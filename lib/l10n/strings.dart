@@ -443,12 +443,104 @@ class S {
       : 'The backup has ${items(n)}. Everything on this phone will be replaced, and this can’t be undone.';
   String get replace => _t('Replace', 'Ganti');
   String get importDone => _t('Backup restored', 'Cadangan dipulihkan');
-  String get importFailed => _t('That file isn’t a FindMyFit backup.', 'File itu bukan cadangan FindMyFit.');
+  String get importFailedTitle => _t('Can’t read this backup', 'Cadangan tidak bisa dibaca');
+  String get importFailedBody => _t(
+      'The file is damaged or isn’t a FindMyFit backup. Nothing in your closet was changed.',
+      'File rusak atau bukan cadangan FindMyFit. Tidak ada yang berubah di lemarimu.');
+  String get ok => 'OK';
   String get exportFailed => _t('Couldn’t export the backup. Try again.', 'Gagal mengekspor cadangan. Coba lagi.');
   String get about => _t('About', 'Tentang');
   String get aboutBody =>
       _t('FindMyFit helps you check that everything you send to the laundry comes back.',
           'FindMyFit membantu memastikan semua pakaian yang kamu kirim ke laundry kembali.');
+
+  // ------------------------------------------------------------------- help
+  String get help => _t('Help', 'Bantuan');
+  String get searchHelp => _t('Search help', 'Cari bantuan');
+  String get commonQuestions => _t('Common questions', 'Pertanyaan umum');
+  String get stillStuck => _t('Still stuck?', 'Masih bingung?');
+  String get helpNoMatch => _t('Nothing about that yet. Try another word, or send us a note.',
+      'Belum ada tentang itu. Coba kata lain, atau kirim masukan.');
+  List<(String, String)> get helpTopics => _id
+      ? const [
+          ('Kenapa latar fotoku tidak hilang?',
+              'Pakai lantai atau kasur polos dengan cahaya terang, satu pakaian per foto. Latar bermotif membuatnya lebih sulit. Di iPhone, fitur ini butuh iOS 17 atau lebih baru.'),
+          ('Bagaimana cara memindahkan ke ponsel baru?',
+              'Di Pengaturan, ketuk Ekspor cadangan dan simpan filenya. Di ponsel baru, pasang FindMyFit lalu ketuk Impor cadangan dan pilih file itu. Fotomu ikut pindah.'),
+          ('Apa arti “Hilang”?',
+              'Pakaian yang tidak dicentang saat kamu cek cucian. Pakaian itu tetap di Hilang sampai kamu ketuk Sudah ketemu, atau Berhenti mencari.'),
+          ('Bagaimana cara menghapus pakaian contoh?',
+              'Di Pengaturan, di bagian Memulai, ketuk Hapus pakaian contoh. Pakaianmu sendiri tetap ada.'),
+          ('Apakah fotoku diunggah?',
+              'Tidak. Pakaian dan fotomu tersimpan di ponsel ini saja. Semuanya baru keluar kalau kamu sendiri membagikan foto atau cadangan.'),
+        ]
+      : const [
+          ('Why didn’t the background lift away?',
+              'Use a plain floor or bed in good light, with one piece in the photo. Busy patterns behind it make it harder. On iPhone it needs iOS 17 or later.'),
+          ('How do I move to a new phone?',
+              'In Settings, tap Export backup and save the file. On the new phone, install FindMyFit, tap Import backup and pick that file. Your photos come along.'),
+          ('What does “Missing” mean?',
+              'A piece you didn’t tick when you checked a load. It stays in Missing until you tap Found it, or Stop looking.'),
+          ('How do I remove the sample clothes?',
+              'In Settings, under Getting started, tap Remove sample clothes. Your own clothes stay.'),
+          ('Are my photos uploaded?',
+              'No. Your clothes and photos are kept on this phone only. They leave it only when you share a picture or a backup yourself.'),
+        ];
+
+  // --------------------------------------------------------------- feedback
+  String get sendFeedback => _t('Send feedback', 'Kirim masukan');
+  String get send => _t('Send', 'Kirim');
+  List<String> get feedbackKinds => _id ? const ['Ide', 'Masalah', 'Lainnya'] : const ['Idea', 'Problem', 'Other'];
+  String get feedbackHint => _t('What’s on your mind?', 'Apa yang ingin kamu sampaikan?');
+  String get addScreenshot => _t('Add a screenshot (optional)', 'Tambah tangkapan layar (opsional)');
+  String get feedbackFooter => _t(
+      'Send opens your phone’s share menu, so you choose how it goes. Only this note and the screenshot are included, never your closet or photos.',
+      'Kirim membuka menu bagikan di ponselmu, jadi kamu yang memilih caranya. Hanya catatan ini dan tangkapan layarnya yang ikut, bukan lemari atau fotomu.');
+  String get feedbackThanks => _t('Thanks for the note', 'Terima kasih atas masukannya');
+  String get feedbackFailed => _t('Couldn’t open the share menu. Try again.', 'Gagal membuka menu bagikan. Coba lagi.');
+  String get discardFeedbackTitle => _t('Discard this note?', 'Buang catatan ini?');
+
+  // ------------------------------------------------------- privacy and terms
+  String get privacyPolicy => _t('Privacy Policy', 'Kebijakan Privasi');
+  String get termsOfUse => _t('Terms of Use', 'Ketentuan Penggunaan');
+  String get legalUpdated => _t('Updated 23 December 2026', 'Diperbarui 23 Desember 2026');
+  List<(String, String)> get privacySections => _id
+      ? const [
+          ('Data tetap di ponselmu',
+              'Pakaian, foto, cucian, dan gaya tersimpan di ponselmu. FindMyFit tidak punya akun dan tidak punya server. Tidak ada iklan dan tidak ada pelacakan.'),
+          ('Kamera dan foto',
+              'Kamera dan galeri dipakai hanya untuk foto pakaianmu. Pemisahan latar dilakukan di ponselmu. Di Android, Google Play mengunduh alatnya saat pertama kali.'),
+          ('Yang kamu bagikan',
+              'Gambar gaya, pesan ke laundry, masukan, dan file cadangan hanya keluar saat kamu membagikannya, ke tempat yang kamu pilih. File cadangan berisi foto pakaianmu.'),
+          ('Pengingat', 'Pengingat dibuat oleh ponselmu sendiri. Tidak ada yang dikirim ke mana pun.'),
+          ('Menghapus data', 'Hapus aplikasi dari ponselmu, dan data di dalamnya ikut terhapus.'),
+          ('Pertanyaan', 'Hubungi kami lewat Kirim masukan di Pengaturan.'),
+        ]
+      : const [
+          ('Your data stays on your phone',
+              'Your clothes, photos, loads and saved fits are stored on your phone. FindMyFit has no accounts and no server. There are no ads and no tracking.'),
+          ('Camera and photos',
+              'The camera and library are used only for photos of your clothes. Lifting a piece off its background happens on your phone. On Android, Google Play downloads the tool for it the first time.'),
+          ('What you share',
+              'Pictures of a fit, notes to a laundromat, feedback and backup files leave your phone only when you share them, to the place you pick. A backup file includes the photos of your clothes.'),
+          ('Reminders', 'Reminders are set by your phone itself. Nothing is sent anywhere.'),
+          ('Deleting your data', 'Delete the app from your phone, and the data in it goes too.'),
+          ('Questions', 'Reach us through Send feedback in Settings.'),
+        ];
+  List<(String, String)> get termsSections => _id
+      ? const [
+          ('Pakai FindMyFit', 'FindMyFit membantu mencatat pakaian dan cucianmu. Aplikasi ini disediakan apa adanya.'),
+          ('Kontenmu', 'Foto dan nama yang kamu tambahkan tetap milikmu.'),
+          ('Laundry',
+              'FindMyFit tidak berafiliasi dengan laundry mana pun dan tidak bertanggung jawab atas pakaian yang hilang.'),
+          ('Perubahan', 'Ketentuan ini bisa diperbarui. Kami akan memberi tahu di aplikasi.'),
+        ]
+      : const [
+          ('Using FindMyFit', 'FindMyFit helps you keep track of your clothes and laundry. It is provided as is.'),
+          ('Your content', 'The photos and names you add stay yours.'),
+          ('Laundromats', 'FindMyFit isn’t tied to any laundromat and isn’t responsible for lost clothes.'),
+          ('Changes', 'These terms may be updated. We’ll let you know in the app.'),
+        ];
 
   // ----------------------------------------------------------------- launch
   String get tagline => _t('Every piece, accounted for.', 'Setiap pakaian, selalu terlacak.');
