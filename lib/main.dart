@@ -90,13 +90,20 @@ class _FindMyFitAppState extends State<FindMyFitApp> {
             scrollBehavior: const _AppScrollBehavior(),
             builder: (context, child) => MobileFrame(child: child!),
             // New here: the welcome first. It fades into the app when done.
-            home: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 450),
-              child: _launching || !widget.state.isLoaded
-                  ? const LaunchScreen(key: ValueKey('launch'))
-                  : widget.state.welcomeDone
-                  ? HomeShell(key: homeShellKey)
-                  : const WelcomeScreen(key: ValueKey('welcome')),
+            // The page's own color sits behind the fade; over black, both
+            // half-faded screens would flash gray.
+            home: Builder(
+              builder: (context) => ColoredBox(
+                color: Theme.of(context).colorScheme.surface,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 450),
+                  child: _launching || !widget.state.isLoaded
+                      ? const LaunchScreen(key: ValueKey('launch'))
+                      : widget.state.welcomeDone
+                      ? HomeShell(key: homeShellKey)
+                      : const WelcomeScreen(key: ValueKey('welcome')),
+                ),
+              ),
             ),
           );
         },
