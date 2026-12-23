@@ -1,8 +1,6 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../l10n/strings.dart';
 import '../models/garment.dart';
@@ -10,9 +8,8 @@ import '../models/saved_fit.dart';
 import '../state/app_scope.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
-import '../widgets/capture.dart';
-import '../widgets/dialogs.dart';
 import '../widgets/fit_collage.dart';
+import 'story_screen.dart';
 
 /// A saved fit, large: the flat-lay board on its color, with Share to
 /// story, Show on rails, and Remove.
@@ -36,30 +33,6 @@ class SavedFitSheet extends StatefulWidget {
 }
 
 class _SavedFitSheetState extends State<SavedFitSheet> {
-  bool _sharing = false;
-
-  /// The fit as a 9:16 story picture, through the share sheet, so it can
-  /// go straight to an Instagram story.
-  Future<void> _share(SavedFit fit, List<Garment> pieces) async {
-    final s = S.of(context);
-    final storyDate = DateFormat.MMMMd(Localizations.localeOf(context).toString()).format(fit.createdAt);
-    setState(() => _sharing = true);
-    HapticFeedback.lightImpact();
-    try {
-      final png = await captureOffscreen(context, _Story(pieces: pieces, tint: fit.tint, date: storyDate, s: s));
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile.fromData(png, mimeType: 'image/png', name: 'my-fit.png')],
-          fileNameOverrides: ['my-fit.png'],
-        ),
-      );
-    } catch (_) {
-      if (mounted) showMessage(context, s.shareFailed);
-    } finally {
-      if (mounted) setState(() => _sharing = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -117,13 +90,8 @@ class _SavedFitSheetState extends State<SavedFitSheet> {
           ),
           const SizedBox(height: 18),
           FilledButton.icon(
-            onPressed: _sharing ? null : () => _share(fit, pieces),
-            icon: _sharing
-                ? SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: context.colors.surface),
-                  )
-                : const Icon(AppIcons.share, size: 20),
+            onPressed: () => StoryScreen.open(context, fit, pieces),
+            icon: const Icon(AppIcons.share, size: 20),
             label: Text(s.share),
           ),
           const SizedBox(height: 10),
@@ -145,57 +113,6 @@ class _SavedFitSheetState extends State<SavedFitSheet> {
             child: Text(s.removeFit),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// The story picture: the fit on its color, a title and its pieces. Always
-/// light, so it looks the same wherever it's posted.
-class _Story extends StatelessWidget {
-  final List<Garment> pieces;
-  final int tint;
-  final String date;
-  final S s;
-
-  const _Story({required this.pieces, required this.tint, required this.date, required this.s});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = FitCollage.tints[tint % FitCollage.tints.length];
-    return Theme(
-      data: AppTheme.light,
-      child: Builder(
-        builder: (context) => SizedBox(
-          width: 360,
-          height: 640,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: colors),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(28, 72, 28, 64),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(s.myFit, style: context.text.displaySmall?.copyWith(color: const Color(0xFF1D1D1F))),
-                  const SizedBox(height: 4),
-                  Text(
-                    date,
-                    style: context.text.titleMedium?.copyWith(color: const Color(0xFF6E6E73)),
-                  ),
-                  const Spacer(),
-                  FitCollage(pieces: pieces, plain: true),
-                  const Spacer(),
-                  Text(
-                    pieces.map((g) => g.name).join('  ·  '),
-                    style: context.text.bodyMedium?.copyWith(color: const Color(0xFF6E6E73)),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

@@ -68,6 +68,8 @@
 	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>FindMyFit uses the camera to photograph your clothes.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>FindMyFit saves the picture of your fit to your photos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>FindMyFit lets you pick photos of your clothes from your library.</string>
 </dict>

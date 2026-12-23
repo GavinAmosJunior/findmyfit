@@ -320,6 +320,11 @@ class S {
   String get keepWhenShuffling => _t('Keep when shuffling', 'Tetap saat diacak');
   String choose(String what) => _t('Choose ${what.toLowerCase()}', 'Pilih ${what.toLowerCase()}');
   String get share => _t('Share', 'Bagikan');
+  String get shareFit => _t('Share fit', 'Bagikan gaya');
+  String get saveToPhotos => _t('Save to Photos', 'Simpan ke Foto');
+  String get savedToPhotos => _t('Saved to Photos', 'Tersimpan di Foto');
+  String get saveToPhotosFailed => _t('Couldn’t save the picture. Check that FindMyFit may add to Photos.',
+      'Gagal menyimpan gambar. Cek izin FindMyFit untuk menambah ke Foto.');
   String get showOnRails => _t('Show on rails', 'Tampilkan di rak');
   String get removeFit => _t('Remove fit', 'Hapus fit');
   String get shareFailed => _t('Couldn’t share the picture. Try again.', 'Gagal membagikan gambar. Coba lagi.');

@@ -16,7 +16,10 @@ import 'package:smart_laundry_tracker/main.dart';
 import 'package:smart_laundry_tracker/models/garment.dart';
 import 'package:smart_laundry_tracker/screens/camera_view.dart';
 import 'package:smart_laundry_tracker/screens/garment_form_screen.dart';
+import 'package:smart_laundry_tracker/screens/home_shell.dart';
 import 'package:smart_laundry_tracker/screens/launch_screen.dart';
+import 'package:smart_laundry_tracker/screens/saved_fit_sheet.dart';
+import 'package:smart_laundry_tracker/screens/story_screen.dart';
 import 'package:smart_laundry_tracker/services/cutout.dart';
 import 'package:smart_laundry_tracker/state/wardrobe_state.dart';
 import 'package:smart_laundry_tracker/theme/app_icons.dart';
@@ -157,6 +160,40 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(state.garments.single.name, 'Plain tee');
     expect(state.garments.single.category, GarmentCategory.tops);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a saved fit is previewed as a story, then saved to Photos', (tester) async {
+    _phone(tester);
+    final saved = <int>[];
+    final real = StoryScreen.saveToPhotos;
+    StoryScreen.saveToPhotos = (png) async => saved.add(png.length);
+    addTearDown(() => StoryScreen.saveToPhotos = real);
+    final state = await _loaded();
+    final top = state.addGarment(name: 'Shirt', category: GarmentCategory.tops);
+    final jeans = state.addGarment(name: 'Jeans', category: GarmentCategory.bottoms);
+    state.toggleFit([top.id, jeans.id]);
+    await tester.pumpWidget(FindMyFitApp(state: state));
+    await tester.pumpAndSettle();
+    SavedFitSheet.show(tester.element(find.byType(AppTabBar)), state.fits.single, onShow: () {});
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Share'));
+    await tester.pumpAndSettle();
+    expect(find.text('Share fit'), findsOneWidget);
+    expect(find.text('My fit'), findsOneWidget);
+    expect(find.text('Shirt  ·  Jeans'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Save to Photos'));
+    await tester.pump();
+    await tester.runAsync(() async {
+      for (var i = 0; i < 100 && saved.isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+    });
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(saved.single, greaterThan(1000));
+    expect(find.text('Saved to Photos'), findsOneWidget);
     await tester.pumpAndSettle();
   });
 }
