@@ -8,8 +8,9 @@
 //
 // Each set is its own small test file, so the four run at the same time.
 //
-// Out: design-export/UI (screens and boards), design-export/Wireframes (the
-// same screens as wireframes, PNG and SVG) and a README listing them all.
+// Out: FindMyFit-Export, in the order to look through it: overview pages,
+// UI screens, the same screens as wireframes (PNG and SVG), the app icon
+// (from tool/brand/render_test.dart) and a README listing them all.
 // Light-EN also writes the README.
 // Needs macOS (Apple's SF font from the system).
 import 'dart:convert';
@@ -44,7 +45,7 @@ import 'mockups.dart';
 import 'wireframe.dart';
 
 const _screen = Size(402, 874);
-const _out = 'design-export';
+const _out = 'FindMyFit-Export';
 
 Future<void> _font(String family, String path) async {
   final bytes = File(path).readAsBytesSync();
@@ -183,7 +184,9 @@ void exportSet({required String lang, required bool dark}) {
 
     {
       final set = '${dark ? 'Dark' : 'Light'} · ${lang == 'en' ? 'English' : 'Indonesian'}';
-      final dir = Directory('$_out/UI/${dark ? 'Dark' : 'Light'}-${lang.toUpperCase()}')..createSync(recursive: true);
+      final language = lang == 'en' ? 'English' : 'Indonesian';
+      final folder = '${dark ? 'Dark' : 'Light'} - $language';
+      final dir = Directory('$_out/2 UI screens/$folder')..createSync(recursive: true);
       final real = <(String, Uint8List)>[];
       final shots = <(String, Uint8List)>[];
       final frame = GlobalKey();
@@ -463,11 +466,11 @@ void exportSet({required String lang, required bool dark}) {
         File('${dir.path}/${_file(label)}.png').writeAsBytesSync(png);
         shots.add((label, png));
         if (wires[png] case (final wire, final svg)) {
-          final at = '$_out/Wireframes/${lang.toUpperCase()}';
-          File('$at/PNG/${_file(label)}.png')
+          final at = '$_out/3 Wireframes/$language';
+          File('$at/Pictures (PNG)/${_file(label)}.png')
             ..parent.createSync(recursive: true)
             ..writeAsBytesSync(wire);
-          File('$at/SVG/${_file(label)}.svg')
+          File('$at/Editable for Figma (SVG)/${_file(label)}.svg')
             ..parent.createSync(recursive: true)
             ..writeAsStringSync(svg);
           wireShots.add((label, wire));
@@ -508,19 +511,20 @@ void exportSet({required String lang, required bool dark}) {
       tester.view.devicePixelRatio = 3;
       }
 
-      await board('UI screens · $set · ${shots.length} screens', shots, '$_out/UI/Boards/${dark ? 'Dark' : 'Light'}-${lang.toUpperCase()}.png');
+      await board('UI screens · $set · ${shots.length} screens', shots, '$_out/1 Overview pages/UI - $folder.png');
       if (wireShots.isNotEmpty) {
-        await board('Wireframes · ${lang == 'en' ? 'English' : 'Indonesian'} · ${wireShots.length} screens', wireShots, '$_out/Wireframes/Boards/${lang.toUpperCase()}.png');
+        await board('Wireframes · ${lang == 'en' ? 'English' : 'Indonesian'} · ${wireShots.length} screens', wireShots, '$_out/1 Overview pages/Wireframes - $language.png');
       }
       if (lang == 'en' && !dark) {
         File('$_out/README.txt').writeAsStringSync('''
 FindMyFit design files
 
-UI/          Every screen, 1206x2622 (iPhone 16 Pro at 3x), in four sets:
-             Light-EN, Dark-EN, Light-ID, Dark-ID. Boards/ has one overview each.
-Wireframes/  The same screens as wireframes, EN and ID. PNG/ to look at,
-             SVG/ to open in Figma or Sketch as editable layers.
-App icon/    The app icon (light, dark, tinted), 1024x1024, and the logo mark.
+1 Overview pages   All 60 screens on one page. Start here.
+2 UI screens       Every screen on its own, light and dark, in English and
+                   Indonesian. 1206x2622 (iPhone 16 Pro at 3x).
+3 Wireframes       The same screens as wireframes. Pictures to look at, and
+                   SVG files that open in Figma or Sketch as editable layers.
+4 App icon         Light, dark and tinted, 1024x1024, and the logo on its own.
 
 Built  = drawn by the app's own code.
 Design = drawn in the app's style, not built into the app yet.

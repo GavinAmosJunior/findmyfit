@@ -60,7 +60,7 @@ app.*.map.json
 /showreel/
 
 # Exported UI screens
-/design-export/
+/FindMyFit-Export/
 
 # The design files, zipped to send
 /FindMyFit-design.zip

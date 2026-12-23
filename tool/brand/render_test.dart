@@ -56,7 +56,7 @@ void main() {
     await write('assets/brand/app_icon_dark.png', IconPainter(icon, dark), 256);
 
     // The design files: just the icon the app uses.
-    const export = 'design-export/App icon';
+    const export = 'FindMyFit-Export/4 App icon';
     await write('$export/App icon - Light.png', IconPainter(icon, light), 1024);
     await write('$export/App icon - Dark.png', IconPainter(icon, dark), 1024);
     await write('$export/App icon - Tinted.png', IconPainter(icon, tinted), 1024);
