@@ -50,10 +50,23 @@ void main() {
     await write('assets/icon/app_icon_background.png', const _GroundOnly(), 1024);
     // For the app's own screens: the mark alone, and the icon itself
     // where the system would show it (notifications, the Home Screen).
-    await write('assets/brand/logo_mark.png', IconPainter(icon, markLight, ground: false), 256);
-    await write('assets/brand/logo_mark_dark.png', IconPainter(icon, markDark, ground: false), 256);
+    await write('assets/brand/logo_mark.png', IconPainter(icon, markLight, ground: false), 512);
+    await write('assets/brand/logo_mark_dark.png', IconPainter(icon, markDark, ground: false), 512);
     await write('assets/brand/app_icon.png', IconPainter(icon, light), 256);
     await write('assets/brand/app_icon_dark.png', IconPainter(icon, dark), 256);
+
+    // The mark the phone shows while the app starts, 148 points wide like
+    // on the launch screen it hands over to.
+    const ios = 'ios/Runner/Assets.xcassets/LaunchImage.imageset';
+    for (final (n, suffix) in [(1, ''), (2, '@2x'), (3, '@3x')]) {
+      await write('$ios/LaunchImage$suffix.png', IconPainter(icon, markLight, ground: false), 148 * n);
+      await write('$ios/LaunchImageDark$suffix.png', IconPainter(icon, markDark, ground: false), 148 * n);
+    }
+    const res = 'android/app/src/main/res';
+    for (final (density, n) in [('mdpi', 1.0), ('hdpi', 1.5), ('xhdpi', 2.0), ('xxhdpi', 3.0), ('xxxhdpi', 4.0)]) {
+      await write('$res/drawable-$density/launch_logo.png', IconPainter(icon, markLight, ground: false), (148 * n).round());
+      await write('$res/drawable-night-$density/launch_logo.png', IconPainter(icon, markDark, ground: false), (148 * n).round());
+    }
 
     // The design files: just the icon the app uses.
     const export = 'FindMyFit-Export/4 App icon';

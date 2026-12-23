@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'l10n/strings.dart';
 import 'screens/home_shell.dart';
+import 'screens/launch_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'services/image_store.dart';
 import 'state/app_scope.dart';
@@ -27,9 +30,18 @@ class FindMyFitApp extends StatefulWidget {
 class _FindMyFitAppState extends State<FindMyFitApp> {
   bool _cleaned = false;
 
+  // On a cold start the launch screen stays just long enough to be read.
+  late bool _launching = !widget.state.isLoaded;
+  Timer? _launch;
+
   @override
   void initState() {
     super.initState();
+    if (_launching) {
+      _launch = Timer(const Duration(milliseconds: 900), () {
+        if (mounted) setState(() => _launching = false);
+      });
+    }
     widget.state.addListener(_cleanUpPhotosOnce);
   }
 
@@ -42,6 +54,7 @@ class _FindMyFitAppState extends State<FindMyFitApp> {
 
   @override
   void dispose() {
+    _launch?.cancel();
     widget.state.removeListener(_cleanUpPhotosOnce);
     super.dispose();
   }
@@ -72,8 +85,8 @@ class _FindMyFitAppState extends State<FindMyFitApp> {
             // New here: the welcome first. It fades into the app when done.
             home: AnimatedSwitcher(
               duration: const Duration(milliseconds: 450),
-              child: !widget.state.isLoaded
-                  ? const Scaffold(key: ValueKey('loading'))
+              child: _launching || !widget.state.isLoaded
+                  ? const LaunchScreen(key: ValueKey('launch'))
                   : widget.state.welcomeDone
                   ? HomeShell(key: homeShellKey)
                   : const WelcomeScreen(key: ValueKey('welcome')),

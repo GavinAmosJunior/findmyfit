@@ -370,6 +370,9 @@ class S {
       _t('FindMyFit helps you check that everything you send to the laundry comes back.',
           'FindMyFit membantu memastikan semua pakaian yang kamu kirim ke laundry kembali.');
 
+  // ----------------------------------------------------------------- launch
+  String get tagline => _t('Every piece, accounted for.', 'Setiap pakaian, selalu terlacak.');
+
   // ---------------------------------------------------------------- welcome
   String get welcomeTitle => _t('Never lose clothes\nto the laundry again', 'Tak ada lagi baju\nhilang di laundry');
   String get welcomeBody => _t(
