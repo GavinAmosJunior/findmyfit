@@ -66,6 +66,10 @@ void main() {
     await prefs.clear();
     final state = WardrobeState(load: false);
     await state.loadFromStorage();
+    // The recording goes straight through, without the one-time offers.
+    state
+      ..setCameraExplained()
+      ..setRemindersOffered();
     await tester.pumpWidget(FindMyFitApp(state: state));
     await hold(1500);
     await tap(find.text('Skip'), 1200);

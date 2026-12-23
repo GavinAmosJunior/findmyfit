@@ -373,7 +373,7 @@ class S {
 
   // --------------------------------------------------------------- insights
   String get insights => _t('Insights', 'Wawasan');
-  String get statWorn => _t('times worn', 'kali dipakai');
+  String statWorn(int n) => _id ? 'kali dipakai' : (n == 1 ? 'time worn' : 'times worn');
   String statLoads(int n) => _id ? 'cucian' : (n == 1 ? 'load' : 'loads');
   String get statMissing => _t('missing', 'hilang');
   String get mostWorn => _t('Most worn', 'Paling sering dipakai');

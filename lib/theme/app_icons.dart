@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/widgets.dart';
 
 /// Every icon in the app, in one place.
@@ -67,12 +66,12 @@ abstract final class AppIcons {
   // Photos.
   static const IconData camera = IconData(0xe10e, fontFamily: _fill);
   static const IconData cameraOutline = IconData(0xe10e, fontFamily: _regular);
-  static const IconData help = Icons.help_outline_rounded;
-  static const IconData privacy = Icons.lock_outline_rounded;
-  static const IconData terms = Icons.description_outlined;
-  static const IconData insights = Icons.insights_rounded;
-  static const IconData reminder = Icons.notifications_none_rounded;
-  static const IconData cameraOff = Icons.no_photography_outlined;
+  static const IconData help = IconData(0xe3e8, fontFamily: _regular);
+  static const IconData privacy = IconData(0xe308, fontFamily: _regular);
+  static const IconData terms = IconData(0xe23a, fontFamily: _regular);
+  static const IconData insights = IconData(0xe150, fontFamily: _regular);
+  static const IconData reminder = IconData(0xe0ce, fontFamily: _regular);
+  static const IconData cameraOff = IconData(0xe110, fontFamily: _regular);
   static const IconData addPhoto = IconData(0xec58, fontFamily: _regular);
   static const IconData library = IconData(0xe836, fontFamily: _regular);
   static const IconData rotate = IconData(0xe036, fontFamily: _regular);

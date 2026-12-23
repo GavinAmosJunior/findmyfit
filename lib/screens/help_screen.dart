@@ -67,7 +67,7 @@ class _HelpScreenState extends State<HelpScreen> {
                     iconColor: context.palette.secondaryText,
                     collapsedIconColor: context.palette.secondaryText,
                     title: Text(question),
-                    childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    childrenPadding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
                     expandedCrossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(

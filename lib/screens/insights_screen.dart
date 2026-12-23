@@ -36,7 +36,7 @@ class InsightsScreen extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _Stat(data.wears, s.statWorn),
+                        _Stat(data.wears, s.statWorn(data.wears)),
                         const SizedBox(width: 10),
                         _Stat(data.loads, s.statLoads(data.loads)),
                         const SizedBox(width: 10),

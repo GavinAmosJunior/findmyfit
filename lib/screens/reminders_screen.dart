@@ -98,12 +98,22 @@ class _RemindersScreenState extends State<RemindersScreen> {
               PopupMenuButton<int>(
                 enabled: state.pickUpReminders,
                 tooltip: '',
-                initialValue: state.pickUpDays,
                 position: PopupMenuPosition.under,
                 offset: const Offset(1000, 0),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 onSelected: (d) => state.setReminders(days: d),
-                itemBuilder: (_) => [for (final d in _days) PopupMenuItem(value: d, child: Text(s.days(d)))],
+                itemBuilder: (_) => [
+                  for (final d in _days)
+                    PopupMenuItem(
+                      value: d,
+                      child: Row(
+                        children: [
+                          SizedBox(width: 24, child: d == state.pickUpDays ? const Icon(AppIcons.check, size: 16) : null),
+                          Text(s.days(d)),
+                        ],
+                      ),
+                    ),
+                ],
                 child: ListTile(
                   enabled: state.pickUpReminders,
                   title: Text(s.remindAfter),
