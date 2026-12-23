@@ -306,7 +306,6 @@ class WardrobeState extends ChangeNotifier {
         batches: prefs.getString(_keyBatches),
         fits: prefs.getString(_keyFits),
       );
-      await _relinkPhotos();
       _batchCounter = prefs.getInt(_keyBatchCounter) ?? 1000;
       _language = prefs.getString(_keyLanguage) ?? 'system';
       _appearance = prefs.getString(_keyAppearance) ?? 'system';
@@ -327,7 +326,11 @@ class WardrobeState extends ChangeNotifier {
         ..clear()
         ..addAll(prefs.getStringList(_keyLaundromats) ?? const []);
       final wears = prefs.getString(_keyWears);
-      _setWears(wears == null ? null : jsonDecode(wears) as List);
+      try {
+        _setWears(wears == null ? null : jsonDecode(wears) as List);
+      } catch (_) {
+        _setWears(null); // Damaged: carry on with what each piece knows.
+      }
       _wornTipDone = prefs.getBool(_keyWornTipDone) ?? false;
       // Anyone with photos of their own has met the camera already.
       _cameraExplained =
@@ -335,6 +338,9 @@ class WardrobeState extends ChangeNotifier {
       _rails
         ..clear()
         ..addAll((prefs.getStringList(_keyRails) ?? []).map(GarmentCategory.fromString).where(extraRails.contains));
+      // Only once everything is read: this saves, and would save over
+      // whatever hasn't been.
+      await _relinkPhotos();
       // Watches got their own category: move the ones filed under
       // accessories, once.
       if (prefs.getBool('watches_v1') != true) {

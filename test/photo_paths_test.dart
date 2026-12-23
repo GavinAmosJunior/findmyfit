@@ -35,6 +35,15 @@ void main() {
       'saved_garments_v1': jsonEncode([
         {'id': 'g1', 'name': 'Tee', 'category': 'tops', 'status': 'dirtyHamper', 'imageUrl': old, 'wearCount': 4},
       ]),
+      'user_name_v1': 'Alex',
+      'language_v1': 'id',
+      'appearance_v1': 'dark',
+      'saved_batch_counter_v1': 1007,
+      'laundromats_v1': ['Kilat'],
+      'reminders_v1': ['pickUp'],
+      'wear_log_v1': jsonEncode([
+        {'id': 'g1', 'at': '2026-12-01T10:00:00.000'},
+      ]),
     });
     final state = WardrobeState(load: false);
     await state.loadFromStorage();
@@ -42,6 +51,19 @@ void main() {
     final tee = state.garments.single;
     expect(tee.imageUrl, photo.path, reason: 'pointed at the photo in the new folder');
     expect((tee.status.name, tee.wearCount), ('dirtyHamper', 4), reason: 'nothing else changed');
+
+    // Fixing the photo's path saves right away; it must not save over what
+    // hasn't been read yet. Twice, since the second start reads what the
+    // first one left.
+    for (final app in [state, WardrobeState(load: false)]) {
+      if (app != state) await app.loadFromStorage();
+      expect(app.welcomeDone, isTrue);
+      expect((app.userName, app.language, app.appearance), ('Alex', 'id', 'dark'));
+      expect(app.nextLoadNumber, 8);
+      expect(app.recentLaundromats, ['Kilat']);
+      expect(app.pickUpReminders, isTrue);
+      expect(app.wears, hasLength(1));
+    }
 
     await ImageStore.deleteUnused({old});
     expect(photo.existsSync(), isTrue, reason: 'an old path never gets a photo deleted');
