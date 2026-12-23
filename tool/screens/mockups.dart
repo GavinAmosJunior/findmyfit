@@ -65,6 +65,25 @@ Widget _logo(BuildContext context, double size) => Image.asset(
       height: size,
     );
 
+bool _isDark(BuildContext context) => Theme.of(context).brightness == Brightness.dark;
+
+/// The app icon as the system shows it: the dark one in dark mode.
+Widget _appIcon(BuildContext context, double size) => ClipRSuperellipse(
+      borderRadius: BorderRadius.circular(size * 0.235),
+      child: Image.asset(_isDark(context) ? 'assets/brand/app_icon_dark.png' : 'assets/brand/app_icon.png', width: size, height: size),
+    );
+
+/// The wallpaper behind the Lock Screen and Home Screen, by day or night.
+BoxDecoration _wallpaper(BuildContext context) => BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: _isDark(context)
+            ? const [Color(0xFF0B1220), Color(0xFF231C38), Color(0xFF3B2A33)]
+            : const [Color(0xFF6F86A8), Color(0xFFB9A9C9), Color(0xFFE8C9B5)],
+      ),
+    );
+
 /// A centred explainer: icon, title, body, then the buttons at the foot.
 class _Explainer extends StatelessWidget {
   final Widget art;
@@ -123,19 +142,19 @@ class _Note extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark && !frosted;
+    final dark = _isDark(context);
     final fg = dark ? Colors.white : const Color(0xFF1D1D1F);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: frosted ? Colors.white.withValues(alpha: 0.72) : context.palette.tile,
+        color: frosted ? (dark ? const Color(0xFF3A3A3E).withValues(alpha: 0.78) : Colors.white.withValues(alpha: 0.72)) : context.palette.tile,
         borderRadius: BorderRadius.circular(22),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // The app's own icon, as notifications show it.
-          ClipRSuperellipse(borderRadius: BorderRadius.circular(9), child: Image.asset('assets/brand/app_icon.png', width: 38, height: 38)),
+          _appIcon(context, 38),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -436,41 +455,56 @@ class _Story extends StatelessWidget {
       _piece('loafers', _t(id, 'Brown loafers', 'Loafer cokelat'), GarmentCategory.shoes),
       _piece('watch', _t(id, 'Silver watch', 'Jam perak'), GarmentCategory.watches),
     ];
-    final pad = MediaQuery.paddingOf(context);
+    const ink = Color(0xFF1D1D1F), sub = Color(0xFF6E6E73);
     return Scaffold(
-      body: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: FitCollage.tints[1]),
-        ),
+      appBar: AppBar(leading: const Icon(AppIcons.close), title: Text(_t(id, 'Share fit', 'Bagikan gaya'))),
+      body: SafeArea(
         child: Padding(
-          padding: EdgeInsets.fromLTRB(28, pad.top + 40, 28, pad.bottom + 24),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(_t(id, 'My fit', 'Gayaku'), style: context.text.displaySmall?.copyWith(color: const Color(0xFF1D1D1F))),
-              const SizedBox(height: 4),
-              Text(_t(id, 'December 17', '17 Desember'), style: context.text.titleMedium?.copyWith(color: const Color(0xFF6E6E73))),
-              const Spacer(),
-              FitCollage(pieces: pieces, plain: true),
-              const Spacer(),
-              Text(pieces.map((g) => g.name).join('  ·  '), style: context.text.bodyMedium?.copyWith(color: const Color(0xFF6E6E73))),
-              const SizedBox(height: 20),
+              // The picture that gets posted, in its story shape. It looks
+              // the same for everyone, so it keeps its own colour at night.
+              Expanded(
+                child: AspectRatio(
+                  aspectRatio: 9 / 16,
+                  child: FittedBox(
+                    child: Container(
+                      width: 360,
+                      height: 640,
+                      padding: const EdgeInsets.fromLTRB(26, 40, 26, 34),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(30),
+                        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: FitCollage.tints[1]),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(_t(id, 'My fit', 'Gayaku'), style: context.text.displaySmall?.copyWith(color: ink)),
+                          const SizedBox(height: 4),
+                          Text(_t(id, 'December 17', '17 Desember'), style: context.text.titleMedium?.copyWith(color: sub)),
+                          const Spacer(),
+                          FitCollage(pieces: pieces, plain: true),
+                          const Spacer(),
+                          Text(pieces.map((g) => g.name).join('  ·  '), style: context.text.bodyMedium?.copyWith(color: sub)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
               Row(
                 children: [
                   Expanded(
-                    child: FilledButton.icon(
-                      style: FilledButton.styleFrom(backgroundColor: const Color(0xFF1D1D1F), foregroundColor: Colors.white),
-                      onPressed: () {},
-                      icon: const Icon(AppIcons.share, size: 20),
-                      label: Text(_t(id, 'Share', 'Bagikan')),
-                    ),
+                    child: FilledButton.icon(onPressed: () {}, icon: const Icon(AppIcons.share, size: 20), label: Text(_t(id, 'Share', 'Bagikan'))),
                   ),
                   const SizedBox(width: 10),
                   Container(
                     width: 52,
                     height: 52,
-                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.7), shape: BoxShape.circle),
-                    child: const Icon(AppIcons.download, color: Color(0xFF1D1D1F)),
+                    decoration: BoxDecoration(color: context.palette.tile, shape: BoxShape.circle),
+                    child: Icon(AppIcons.download, color: context.ink),
                   ),
                 ],
               ),
@@ -491,9 +525,7 @@ class _LockScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF6F86A8), Color(0xFFB9A9C9), Color(0xFFE8C9B5)]),
-        ),
+        decoration: _wallpaper(context),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
           child: Column(
@@ -515,7 +547,7 @@ class _LockScreen extends StatelessWidget {
                 frosted: true,
                 title: _t(id, '1 piece missing', '1 pakaian hilang'),
                 body: _t(id, 'Black jeans didn’t come back from Load 1. Ask the laundromat?', 'Jeans hitam belum kembali dari Cucian 1. Tanya ke laundry?'),
-                when: '2h',
+                when: _t(id, '2h', '2j'),
               ),
               const SizedBox(height: 110),
             ],
@@ -742,15 +774,15 @@ class _Legal extends StatelessWidget {
     final sections = privacy
         ? (id
             ? [
-                ('Data di ponselmu', 'Pakaian, foto, cucian, dan gaya tersimpan hanya di ponselmu. FindMyFit tidak memiliki server dan tidak mengumpulkan data pribadi.'),
+                ('Data di ponselmu', 'Pakaian, foto, cucian, dan gaya tersimpan di ponselmu. Tidak ada yang keluar kecuali kamu masuk dan menyalakan cadangan.'),
                 ('Kamera dan foto', 'Kamera dipakai hanya untuk memotret pakaian. Pemisahan latar dilakukan di ponselmu.'),
-                ('Cadangan', 'Cadangan hanya dibuat saat kamu mengekspornya, dan tersimpan di tempat yang kamu pilih.'),
+                ('Cadangan', 'Saat cadangan menyala, salinan disimpan di server kami dengan emailmu. Hapus akun di Pengaturan dan salinan dihapus dalam 30 hari.'),
                 ('Pertanyaan', 'Hubungi kami lewat Kirim masukan di Pengaturan.'),
               ]
             : [
-                ('Your data stays on your phone', 'Your clothes, photos, loads and saved fits are stored only on your phone. FindMyFit has no server and collects no personal data.'),
+                ('Your data stays on your phone', 'Your clothes, photos, loads and saved fits are stored on your phone. Nothing leaves it unless you sign in and turn on backup.'),
                 ('Camera and photos', 'The camera is used only to photograph your clothes. Lifting a piece off its background happens on your phone.'),
-                ('Backups', 'A backup is made only when you export one, and it goes where you choose to save it.'),
+                ('Backups', 'With backup on, a copy is kept on our servers under your email. Delete your account in Settings and it’s erased within 30 days.'),
                 ('Questions', 'Reach us through Send feedback in Settings.'),
               ])
         : (id
@@ -880,15 +912,15 @@ class _Sync extends StatelessWidget {
       GroupedSection(
         children: [
           ListTile(
-            leading: CircleAvatar(backgroundColor: context.ink, child: Text('G', style: TextStyle(color: context.colors.surface))),
-            title: const Text('Gavin'),
-            subtitle: const Text('gavin@example.com'),
+            leading: CircleAvatar(backgroundColor: context.ink, child: Icon(Icons.person_rounded, color: context.colors.surface)),
+            title: const Text('name@example.com'),
+            subtitle: Text(_t(id, 'Signed in with email', 'Masuk dengan email')),
           ),
         ],
       ),
       GroupedSection(
         header: _t(id, 'Backup', 'Cadangan'),
-        footer: _t(id, 'Last backup: today, 09:12 · 12 pieces, 3 loads, 2 fits', 'Cadangan terakhir: hari ini, 09.12 · 12 pakaian, 3 cucian, 2 gaya'),
+        footer: _t(id, 'Last backup: today, 09:12 · 8 pieces, 1 load, 2 fits', 'Cadangan terakhir: hari ini, 09.12 · 8 pakaian, 1 cucian, 2 gaya'),
         children: [
           SwitchListTile(value: true, onChanged: (_) {}, title: Text(_t(id, 'Back up automatically', 'Cadangkan otomatis'))),
           SwitchListTile(value: true, onChanged: (_) {}, title: Text(_t(id, 'Include photos', 'Sertakan foto'))),
@@ -903,7 +935,7 @@ class _Sync extends StatelessWidget {
         ],
       ),
       GroupedSection(
-        footer: _t(id, 'Signed in with email. Your closet stays on this iPhone if you sign out.', 'Masuk dengan email. Lemarimu tetap di iPhone ini kalau kamu keluar.'),
+        footer: _t(id, 'Your closet stays on this iPhone if you sign out.', 'Lemarimu tetap di iPhone ini kalau kamu keluar.'),
         children: [
           ListTile(title: Text(_t(id, 'Sign out', 'Keluar'))),
           ListTile(title: Text(_t(id, 'Delete account', 'Hapus akun'), style: TextStyle(color: context.palette.signal))),
@@ -1022,13 +1054,15 @@ class _HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const dark = Color(0xFF1D1D1F), sub = Color(0xFF6E6E73);
+    final night = _isDark(context);
+    final fg = night ? Colors.white : const Color(0xFF1D1D1F);
+    final sub = night ? const Color(0xFF9A9AA0) : const Color(0xFF6E6E73);
     final style = context.text;
     Widget widgetCard({required double width, required Widget child}) => Container(
           width: width,
           height: 170,
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
+          decoration: BoxDecoration(color: night ? const Color(0xFF1C1C1E) : Colors.white, borderRadius: BorderRadius.circular(24)),
           child: child,
         );
     Widget icon(Color c, String label, {Widget? child}) => SizedBox(
@@ -1043,9 +1077,7 @@ class _HomeScreen extends StatelessWidget {
         );
     return Scaffold(
       body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF7F95B8), Color(0xFFC5B3D6), Color(0xFFF0CDB8)]),
-        ),
+        decoration: _wallpaper(context),
         child: Padding(
           padding: EdgeInsets.fromLTRB(22, MediaQuery.paddingOf(context).top + 18, 22, 0),
           child: Column(
@@ -1058,11 +1090,11 @@ class _HomeScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(children: [Image.asset('assets/brand/logo_mark.png', width: 18), const Spacer(), Text('2', style: style.headlineMedium?.copyWith(color: dark))]),
+                        Row(children: [_logo(context, 24), const Spacer(), Text('2', style: style.headlineMedium?.copyWith(color: fg))]),
                         const Spacer(),
-                        Text(_t(id, 'At the laundry', 'Di laundry'), style: style.titleSmall?.copyWith(color: dark)),
+                        Text(_t(id, 'At the laundry', 'Di laundry'), style: style.titleSmall?.copyWith(color: fg)),
                         Text(_t(id, 'Load 2 · 3 pieces', 'Cucian 2 · 3 item'), style: style.bodySmall?.copyWith(color: sub)),
-                        Text(_t(id, '1 missing', '1 hilang'), style: style.bodySmall?.copyWith(color: const Color(0xFFD70015))),
+                        Text(_t(id, '1 missing', '1 hilang'), style: style.bodySmall?.copyWith(color: context.palette.signal)),
                       ],
                     ),
                   ),
@@ -1071,7 +1103,7 @@ class _HomeScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(_t(id, 'Hamper', 'Keranjang'), style: style.titleSmall?.copyWith(color: dark)),
+                        Text(_t(id, 'Hamper', 'Keranjang'), style: style.titleSmall?.copyWith(color: fg)),
                         Text(_t(id, '3 to wash', '3 perlu dicuci'), style: style.bodySmall?.copyWith(color: sub)),
                         const Spacer(),
                         Row(
@@ -1094,7 +1126,7 @@ class _HomeScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(_t(id, 'Today’s fit', 'Gaya hari ini'), style: style.titleMedium?.copyWith(color: dark)),
+                          Text(_t(id, 'Today’s fit', 'Gaya hari ini'), style: style.titleMedium?.copyWith(color: fg)),
                           Text(_t(id, 'Clean and ready', 'Bersih dan siap'), style: style.bodySmall?.copyWith(color: sub)),
                           const Spacer(),
                           Text(_t(id, 'Tap to shuffle', 'Ketuk untuk acak'), style: style.labelMedium?.copyWith(color: sub)),
@@ -1107,7 +1139,7 @@ class _HomeScreen extends StatelessWidget {
                         height: 120,
                         margin: const EdgeInsets.only(left: 6),
                         padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(color: const Color(0xFFF2F2F4), borderRadius: BorderRadius.circular(14)),
+                        decoration: BoxDecoration(color: night ? const Color(0xFF2C2C2E) : const Color(0xFFF2F2F4), borderRadius: BorderRadius.circular(14)),
                         child: Image.asset('assets/samples/$a.png'),
                       ),
                   ],
@@ -1117,20 +1149,20 @@ class _HomeScreen extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  icon(Colors.transparent, 'FindMyFit', child: ClipRSuperellipse(borderRadius: BorderRadius.circular(15), child: Image.asset('assets/brand/app_icon.png'))),
-                  icon(Colors.white.withValues(alpha: 0.35), ''),
-                  icon(Colors.white.withValues(alpha: 0.35), ''),
-                  icon(Colors.white.withValues(alpha: 0.35), ''),
+                  icon(Colors.transparent, 'FindMyFit', child: _appIcon(context, 62)),
+                  icon(Colors.white.withValues(alpha: night ? 0.14 : 0.35), ''),
+                  icon(Colors.white.withValues(alpha: night ? 0.14 : 0.35), ''),
+                  icon(Colors.white.withValues(alpha: night ? 0.14 : 0.35), ''),
                 ],
               ),
               const Spacer(),
               Container(
                 margin: const EdgeInsets.only(bottom: 26),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(32)),
+                decoration: BoxDecoration(color: Colors.white.withValues(alpha: night ? 0.10 : 0.3), borderRadius: BorderRadius.circular(32)),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [for (var i = 0; i < 4; i++) Container(width: 62, height: 62, decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.4), borderRadius: BorderRadius.circular(15)))],
+                  children: [for (var i = 0; i < 4; i++) Container(width: 62, height: 62, decoration: BoxDecoration(color: Colors.white.withValues(alpha: night ? 0.14 : 0.4), borderRadius: BorderRadius.circular(15)))],
                 ),
               ),
             ],
@@ -1163,7 +1195,7 @@ class _Email extends StatelessWidget {
                 style: context.text.bodyLarge?.copyWith(color: context.palette.secondaryText)),
             const SizedBox(height: 28),
             TextField(
-              controller: TextEditingController(text: 'gavin@example.com'),
+              controller: TextEditingController(text: 'name@example.com'),
               decoration: InputDecoration(labelText: _t(id, 'Email', 'Email'), prefixIcon: const Icon(Icons.mail_outline_rounded)),
             ),
             const SizedBox(height: 20),
@@ -1194,7 +1226,7 @@ class _Code extends StatelessWidget {
           children: [
             Text(_t(id, 'Check your email', 'Cek emailmu'), style: context.text.headlineMedium),
             const SizedBox(height: 10),
-            Text(_t(id, 'Enter the 6-digit code we sent to gavin@example.com.', 'Masukkan 6 angka yang kami kirim ke gavin@example.com.'),
+            Text(_t(id, 'Enter the 6-digit code we sent to name@example.com.', 'Masukkan 6 angka yang kami kirim ke name@example.com.'),
                 style: context.text.bodyLarge?.copyWith(color: context.palette.secondaryText)),
             const SizedBox(height: 32),
             Row(
@@ -1434,7 +1466,7 @@ class _Tip extends StatelessWidget {
           ListView(
             padding: EdgeInsets.fromLTRB(16, pad.top + 40, 16, 0),
             children: [
-              Text(_t(id, 'Gavin’s Closet', 'Lemari Gavin'), style: context.text.displaySmall),
+              Text(_t(id, 'My Closet', 'Lemariku'), style: context.text.displaySmall),
               const SizedBox(height: 20),
               Row(
                 children: [
@@ -1461,7 +1493,7 @@ class _Tip extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
               decoration: BoxDecoration(
-                color: context.colors.surface,
+                color: _isDark(context) ? const Color(0xFF2C2C2E) : context.colors.surface,
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.16), blurRadius: 30, offset: const Offset(0, 10))],
               ),

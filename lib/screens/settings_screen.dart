@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n/strings.dart';
@@ -255,7 +256,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 final running = _cutDone != null;
                 return GroupedSection(
                   header: s.photos,
-                  footer: s.photosFooter,
+                  // iPhone has its own background remover; nothing to download.
+                  footer: defaultTargetPlatform == TargetPlatform.android ? s.photosFooter : null,
                   children: [
                     ListTile(
                       enabled: !_working && !running && plain > 0,

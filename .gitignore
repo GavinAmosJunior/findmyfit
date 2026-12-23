@@ -61,3 +61,6 @@ app.*.map.json
 
 # Exported UI screens
 /design-export/
+
+# The design files, zipped to send
+/FindMyFit-design.zip

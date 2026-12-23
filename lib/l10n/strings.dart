@@ -28,9 +28,9 @@ class S {
   // ------------------------------------------------------------- navigation
   String get closet => _t('Closet', 'Lemari');
 
-  /// "Gavin's Closet", or just Closet without a name.
+  /// "Alex's Closet", or My Closet without a name.
   String closetOf(String name) => name.isEmpty
-      ? closet
+      ? _t('My Closet', 'Lemariku')
       : isIndonesian
       ? 'Lemari $name'
       : name.toLowerCase().endsWith('s')

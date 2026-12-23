@@ -100,6 +100,9 @@ class _Chrome extends StatelessWidget {
   }
 }
 
+/// File names in plain letters, so they survive a zip on any computer.
+String _file(String label) => label.replaceAll(' · ', ' - ').replaceAll('’', "'");
+
 /// All screens of one set on a canvas, labelled, like a Figma page.
 class _Board extends StatelessWidget {
   final String title;
@@ -227,7 +230,6 @@ void exportSet({required String lang, required bool dark}) {
           'language_v1': lang,
           'appearance_v1': dark ? 'dark' : 'light',
           if (!welcome) 'welcome_done_v1': true,
-          if (!welcome) 'user_name_v1': 'Gavin',
         });
         final state = WardrobeState(load: false);
         await state.loadFromStorage();
@@ -262,7 +264,6 @@ void exportSet({required String lang, required bool dark}) {
       }
       await tester.tap(find.text(s0.continueLabel));
       await settle(900);
-      await tester.enterText(find.byType(TextField), 'Gavin');
       FocusManager.instance.primaryFocus?.unfocus();
       await settle(600);
       await shot('Welcome · Your name');
@@ -459,14 +460,14 @@ void exportSet({required String lang, required bool dark}) {
       }
       for (final (i, (name, png)) in ordered.indexed) {
         final label = '${(i + 1).toString().padLeft(2, '0')} $name';
-        File('${dir.path}/$label.png').writeAsBytesSync(png);
+        File('${dir.path}/${_file(label)}.png').writeAsBytesSync(png);
         shots.add((label, png));
         if (wires[png] case (final wire, final svg)) {
           final at = '$_out/Wireframes/${lang.toUpperCase()}';
-          File('$at/PNG/$label.png')
+          File('$at/PNG/${_file(label)}.png')
             ..parent.createSync(recursive: true)
             ..writeAsBytesSync(wire);
-          File('$at/SVG/$label.svg')
+          File('$at/SVG/${_file(label)}.svg')
             ..parent.createSync(recursive: true)
             ..writeAsStringSync(svg);
           wireShots.add((label, wire));
@@ -519,12 +520,12 @@ UI/          Every screen, 1206x2622 (iPhone 16 Pro at 3x), in four sets:
              Light-EN, Dark-EN, Light-ID, Dark-ID. Boards/ has one overview each.
 Wireframes/  The same screens as wireframes, EN and ID. PNG/ to look at,
              SVG/ to open in Figma or Sketch as editable layers.
-App icons/   Icon options: light, dark and tinted, plus two sheets to choose from.
+App icon/    The app icon (light, dark, tinted), 1024x1024, and the logo mark.
 
 Built  = drawn by the app's own code.
 Design = drawn in the app's style, not built into the app yet.
 
-${index.join('\n')}
+${index.map(_file).join('\n')}
 
 Not FindMyFit's own: SF Pro font (Apple), Phosphor icons (MIT).
 ''');

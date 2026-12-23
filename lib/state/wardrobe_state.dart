@@ -59,7 +59,7 @@ class WardrobeState extends ChangeNotifier {
   /// first until you move things), 'newest', 'oldest' or 'name'.
   String get closetSort => _closetSort;
 
-  /// The first name you gave, for "Gavin's Closet"; empty if none.
+  /// The first name you gave, for "Alex's Closet"; empty if none.
   String get userName => _userName;
 
   void setUserName(String name) {

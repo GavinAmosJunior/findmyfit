@@ -3,7 +3,7 @@
 //
 //   flutter test tool/brand/options_test.dart
 //
-// Out: design-export/App icons/ — every option at 1024 px in light, dark
+// Out: build/icon-options/ — every option at 1024 px in light, dark
 // and tinted, a sheet to choose from (with real launcher sizes), and a
 // sheet of colours.
 import 'dart:io';
@@ -16,7 +16,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'icons.dart';
 
-const _out = 'design-export/App icons';
+const _out = 'build/icon-options';
 
 void main() {
   testWidgets('icon options', (tester) async {

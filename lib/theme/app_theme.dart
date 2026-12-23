@@ -138,6 +138,9 @@ class AppTheme {
     required Color ink,
     required AppPalette palette,
   }) {
+    // What floats above the page. Shadows don't show on black, so in the
+    // dark it's a lighter gray instead, as iOS does.
+    final raised = brightness == Brightness.dark ? const Color(0xFF2C2C2E) : background;
     final scheme = ColorScheme(
       brightness: brightness,
       primary: ink,
@@ -296,14 +299,14 @@ class AppTheme {
         shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: background,
+        backgroundColor: raised,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         titleTextStyle: textTheme.titleLarge,
         contentTextStyle: textTheme.bodyMedium?.copyWith(color: palette.secondaryText),
       ),
       popupMenuTheme: PopupMenuThemeData(
-        color: background,
+        color: raised,
         surfaceTintColor: Colors.transparent,
         elevation: 8,
         shadowColor: Colors.black.withValues(alpha: 0.2),
