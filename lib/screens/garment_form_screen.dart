@@ -214,6 +214,17 @@ class _GarmentFormScreenState extends State<GarmentFormScreen> {
       } else if (auto) {
         _closeIfUntouched();
       }
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      if (!e.code.startsWith('camera_access')) {
+        showMessage(context, S.of(context).photoError);
+        return;
+      }
+      setState(() {
+        _cameraOpen = true;
+        _cameraAuto = auto;
+        _cameraDenied = true;
+      });
     } catch (_) {
       if (mounted) showMessage(context, S.of(context).photoError);
     }

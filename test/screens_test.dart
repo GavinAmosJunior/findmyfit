@@ -151,6 +151,21 @@ void main() {
     expect(find.byType(GarmentFormScreen), findsNothing);
   });
 
+  testWidgets('the phone’s own camera being turned off says the same', (tester) async {
+    _phone(tester);
+    GarmentFormScreen.ownCamera = false;
+    const picker = MethodChannel('plugins.flutter.io/image_picker');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(picker, (_) async => throw PlatformException(code: 'camera_access_denied'));
+    addTearDown(() => messenger.setMockMethodCallHandler(picker, null));
+    final state = await _loaded();
+    await tester.pumpWidget(FindMyFitApp(state: state));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(AppIcons.add));
+    await tester.pumpAndSettle();
+    expect(find.text('Camera is off'), findsOneWidget);
+  });
+
   testWidgets('a photo with no piece in it offers a retake, or to use it as is', (tester) async {
     _phone(tester);
     _camera(tester, allowed: true);
