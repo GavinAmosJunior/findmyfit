@@ -67,6 +67,7 @@ abstract final class AppIcons {
   // Photos.
   static const IconData camera = IconData(0xe10e, fontFamily: _fill);
   static const IconData cameraOutline = IconData(0xe10e, fontFamily: _regular);
+  static const IconData insights = Icons.insights_rounded;
   static const IconData reminder = Icons.notifications_none_rounded;
   static const IconData cameraOff = Icons.no_photography_outlined;
   static const IconData addPhoto = IconData(0xec58, fontFamily: _regular);

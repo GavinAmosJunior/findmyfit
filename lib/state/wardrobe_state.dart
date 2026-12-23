@@ -12,6 +12,9 @@ import '../services/image_store.dart';
 /// What a garment looked like before "Wore it", so the action can be undone.
 typedef WornSnapshot = ({GarmentStatus status, int wearCount, DateTime? lastWornAt});
 
+/// One time a piece was worn.
+typedef Wear = ({String id, DateTime at});
+
 class WardrobeState extends ChangeNotifier {
   static const _keyGarments = 'saved_garments_v1';
   static const _keyBatches = 'saved_batches_v1';
@@ -24,6 +27,8 @@ class WardrobeState extends ChangeNotifier {
   static const _keyClosetSort = 'closet_sort_v1';
   static const _keyUserName = 'user_name_v1';
   static const _keySamples = 'sample_ids_v1';
+  static const _keyWears = 'wear_log_v1';
+  static const _keyWornTipDone = 'worn_tip_done_v1';
   static const _keyReminders = 'reminders_v1';
   static const _keyRemindersOffered = 'reminders_offered_v1';
   static const _keyPickUpDays = 'pick_up_days_v1';
@@ -56,6 +61,8 @@ class WardrobeState extends ChangeNotifier {
   String _userName = '';
   bool _welcomeDone = false;
   bool _cameraExplained = false;
+  final List<Wear> _wears = [];
+  bool _wornTipDone = false;
   final Set<String> _reminders = {}; // 'pickUp', 'missing', 'hamper'
   bool _remindersOffered = false;
   int _pickUpDays = 2;
@@ -114,6 +121,18 @@ class WardrobeState extends ChangeNotifier {
   void setCameraExplained() {
     if (_cameraExplained) return;
     _cameraExplained = true;
+    _changed();
+  }
+
+  /// Every time something was worn, oldest first.
+  List<Wear> get wears => List.unmodifiable(_wears);
+
+  /// Whether to point out the hamper button: until it's been used, or the
+  /// tip was closed.
+  bool get showWornTip => !_wornTipDone && _garments.every((g) => g.wearCount == 0);
+
+  void closeWornTip() {
+    _wornTipDone = true;
     _changed();
   }
 
@@ -176,6 +195,7 @@ class WardrobeState extends ChangeNotifier {
       b.verifiedItemIds.removeWhere(_sampleIds.contains);
     }
     _fits.removeWhere((f) => f.itemIds.any(_sampleIds.contains));
+    _wears.removeWhere((w) => _sampleIds.contains(w.id));
     _sampleIds.clear();
     _changed();
   }
@@ -306,6 +326,9 @@ class WardrobeState extends ChangeNotifier {
       _laundromats
         ..clear()
         ..addAll(prefs.getStringList(_keyLaundromats) ?? const []);
+      final wears = prefs.getString(_keyWears);
+      _setWears(wears == null ? null : jsonDecode(wears) as List);
+      _wornTipDone = prefs.getBool(_keyWornTipDone) ?? false;
       // Anyone with photos of their own has met the camera already.
       _cameraExplained =
           prefs.getBool(_keyCameraExplained) ?? _garments.any((g) => g.imageUrl != null && !_isSample(g));
@@ -351,6 +374,20 @@ class WardrobeState extends ChangeNotifier {
     }
   }
 
+  /// Reads the wear log. From before there was one, all that's known is
+  /// when each piece was last worn.
+  void _setWears(List<dynamic>? json) {
+    final wears = json == null
+        ? [for (final g in _garments) if (g.lastWornAt != null) (id: g.id, at: g.lastWornAt!)]
+        : [for (final e in json) (id: e['id'] as String, at: DateTime.parse(e['at'] as String))];
+    wears.sort((a, b) => a.at.compareTo(b.at));
+    _wears
+      ..clear()
+      ..addAll(wears);
+  }
+
+  List<Map<String, String>> _wearsJson() => [for (final w in _wears) {'id': w.id, 'at': w.at.toIso8601String()}];
+
   void _readJson({String? garments, String? batches, String? fits}) {
     if (garments != null && garments.isNotEmpty) {
       _garments
@@ -384,6 +421,8 @@ class WardrobeState extends ChangeNotifier {
       await prefs.setString(_keyUserName, _userName);
       await prefs.setBool(_keyWelcomeDone, _welcomeDone);
       await prefs.setStringList(_keySamples, _sampleIds.toList());
+      await prefs.setString(_keyWears, jsonEncode(_wearsJson()));
+      await prefs.setBool(_keyWornTipDone, _wornTipDone);
       await prefs.setStringList(_keyReminders, _reminders.toList());
       await prefs.setBool(_keyRemindersOffered, _remindersOffered);
       await prefs.setInt(_keyPickUpDays, _pickUpDays);
@@ -484,6 +523,10 @@ class WardrobeState extends ChangeNotifier {
     g
       ..wearCount += 1
       ..lastWornAt = DateTime.now();
+    _wears.add((id: id, at: g.lastWornAt!));
+    // A bit over a year is plenty, and keeps saving quick.
+    final old = g.lastWornAt!.subtract(const Duration(days: 400));
+    _wears.removeWhere((w) => w.at.isBefore(old));
     // Shoes, hats, bags and accessories don't go in the wash.
     if (g.category.goesToHamper) {
       g
@@ -501,6 +544,8 @@ class WardrobeState extends ChangeNotifier {
       ..status = before.status
       ..wearCount = before.wearCount
       ..lastWornAt = before.lastWornAt;
+    final i = _wears.lastIndexWhere((w) => w.id == id);
+    if (i != -1) _wears.removeAt(i);
     _changed();
   }
 
@@ -675,6 +720,7 @@ class WardrobeState extends ChangeNotifier {
         'batches': _batches.map((b) => b.toJson()).toList(),
         'fits': _fits.map((f) => f.toJson()).toList(),
         'laundromats': _laundromats,
+        'wears': _wearsJson(),
       };
 
   /// Replaces all data with a backup. Throws [FormatException] if the file
@@ -707,6 +753,11 @@ class WardrobeState extends ChangeNotifier {
       ..clear()
       ..addAll(fits);
     _batchCounter = data['batchCounter'] as int? ?? _batchCounter;
+    try {
+      _setWears(data['wears'] as List?);
+    } catch (_) {
+      _setWears(null);
+    }
     _changed();
   }
 }

@@ -371,6 +371,21 @@ class S {
   String get photoError => _t('Couldn’t open the camera or photos. Check app permissions.',
       'Tidak bisa membuka kamera atau galeri. Cek izin aplikasi.');
 
+  // --------------------------------------------------------------- insights
+  String get insights => _t('Insights', 'Wawasan');
+  String get statWorn => _t('times worn', 'kali dipakai');
+  String statLoads(int n) => _id ? 'cucian' : (n == 1 ? 'load' : 'loads');
+  String get statMissing => _t('missing', 'hilang');
+  String get mostWorn => _t('Most worn', 'Paling sering dipakai');
+  String notWornIn(int days) => _t('Not worn in $days days', 'Belum dipakai $days hari');
+  String get wornByKind => _t('Worn by kind', 'Dipakai per jenis');
+  String get insightsEmptyTitle => _t('Nothing to show yet', 'Belum ada apa-apa');
+  String get insightsEmptyBody => _t('Tap the hamper on what you wear, and this month shows up here.',
+      'Ketuk keranjang di pakaian yang kamu pakai, lalu bulan ini muncul di sini.');
+  String get wornTipTitle => _t('Wore it?', 'Sudah dipakai?');
+  String get wornTipBody => _t('Tap the hamper and it waits there until laundry day.',
+      'Ketuk keranjang, lalu ia menunggu di sana sampai hari laundry.');
+
   // -------------------------------------------------------------- reminders
   String pieces(int n) => _id ? '$n pakaian' : (n == 1 ? '1 piece' : '$n pieces');
   String days(int n) => _id ? '$n hari' : (n == 1 ? '1 day' : '$n days');

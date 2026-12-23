@@ -15,6 +15,7 @@ import '../widgets/dialogs.dart';
 import '../widgets/grouped_section.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
+import 'insights_screen.dart';
 import 'laundromats_screen.dart';
 import 'reminders_screen.dart';
 
@@ -224,6 +225,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           GroupedSection(
             children: [
+              _link(context, AppIcons.insights, s.insights, const InsightsScreen()),
               if (Reminders.supported)
                 _link(context, AppIcons.reminder, s.reminders, const RemindersScreen()),
               _link(context, AppIcons.laundry, s.laundromats, const LaundromatsScreen()),

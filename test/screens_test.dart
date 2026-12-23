@@ -1,6 +1,7 @@
 // The screens around the main flow: permissions, reminders, laundromats,
 // insights, help and the rest.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:camera/camera.dart';
@@ -25,6 +26,7 @@ import 'package:smart_laundry_tracker/l10n/strings.dart';
 import 'package:smart_laundry_tracker/screens/laundromats_screen.dart';
 import 'package:smart_laundry_tracker/screens/missing_screen.dart';
 import 'package:smart_laundry_tracker/screens/reminders_screen.dart';
+import 'package:smart_laundry_tracker/services/insights.dart';
 import 'package:smart_laundry_tracker/services/reminders.dart';
 import 'package:smart_laundry_tracker/state/wardrobe_state.dart';
 import 'package:smart_laundry_tracker/theme/app_icons.dart';
@@ -349,5 +351,84 @@ void main() {
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
     expect(state.recentLaundromats, ['Sparkle Laundry']);
+  });
+
+  testWidgets('the hamper tip shows until something was worn', (tester) async {
+    _phone(tester);
+    final state = await _loaded();
+    state.addGarment(name: 'Tee', category: GarmentCategory.tops);
+    await tester.pumpWidget(FindMyFitApp(state: state));
+    await tester.pumpAndSettle();
+    expect(find.text('Wore it?'), findsOneWidget);
+    await tester.tap(find.byTooltip('Wore Tee — move to hamper'));
+    await tester.pumpAndSettle();
+    expect(find.text('Wore it?'), findsNothing);
+  });
+
+  testWidgets('the hamper tip can be closed for good', (tester) async {
+    _phone(tester);
+    final state = await _loaded();
+    state.addGarment(name: 'Tee', category: GarmentCategory.tops);
+    await tester.pumpWidget(FindMyFitApp(state: state));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('Wore it?'), findsNothing);
+    expect((await _loaded()).showWornTip, isFalse);
+  });
+
+  group('insights', () {
+    test('count this month, find what is not worn, and follow Undo', () async {
+      final now = DateTime.now();
+      final old = now.subtract(const Duration(days: 45)).toIso8601String();
+      SharedPreferences.setMockInitialValues({
+        'welcome_done_v1': true,
+        'saved_garments_v1': jsonEncode([
+          {'id': 'a', 'name': 'Shirt', 'category': 'tops', 'dateAdded': old},
+          {'id': 'b', 'name': 'Loafers', 'category': 'shoes', 'dateAdded': old},
+          {'id': 'c', 'name': 'Coat', 'category': 'outerwear', 'dateAdded': old, 'wearCount': 1, 'lastWornAt': old},
+        ]),
+      });
+      final state = await _loaded();
+      expect(state.wears.single.id, 'c', reason: 'from before the log: only the last time is known');
+
+      state.markWorn('b');
+      state.markWorn('b');
+      final before = state.markWorn('a')!;
+      var i = Insights.of(state, now);
+      expect(i.wears, 3);
+      expect([for (final (g, n) in i.mostWorn) '${g.name} $n'], ['Loafers 2', 'Shirt 1']);
+      expect(i.byKind.first, (GarmentCategory.shoes, 2));
+      expect(i.quiet.map((g) => g.name), ['Coat']);
+
+      state.undoMarkWorn('a', before);
+      i = Insights.of(state, now);
+      expect(i.wears, 2);
+      expect(i.quiet.map((g) => g.name), containsAll(['Coat', 'Shirt']));
+
+      // Kept across restarts and in backups.
+      await pumpEventQueue();
+      expect((await _loaded()).wears, hasLength(3));
+      final copy = await _loaded()
+        ..restoreBackup(jsonDecode(jsonEncode(state.toBackup())) as Map<String, dynamic>);
+      expect(copy.wears, state.wears);
+    });
+
+    testWidgets('open from Settings', (tester) async {
+      _phone(tester);
+      final state = await _loaded();
+      final tee = state.addGarment(name: 'Tee', category: GarmentCategory.tops);
+      await tester.pumpWidget(FindMyFitApp(state: state));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(AppIcons.settings));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Insights'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nothing to show yet'), findsOneWidget);
+      state.markWorn(tee.id);
+      await tester.pumpAndSettle();
+      expect(find.text('Most worn'), findsOneWidget);
+      expect(find.text('1×'), findsOneWidget);
+    });
   });
 }

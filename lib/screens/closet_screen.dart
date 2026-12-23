@@ -19,6 +19,7 @@ import '../widgets/garment_image.dart';
 import '../widgets/pill.dart';
 import '../widgets/pressable.dart';
 import '../widgets/tags.dart';
+import '../widgets/tip_card.dart';
 import '../widgets/wardrobe_view.dart';
 import 'category_screen.dart';
 import 'garment_form_screen.dart';
@@ -158,7 +159,8 @@ class _ClosetScreenState extends State<ClosetScreen> {
     );
   }
 
-  /// Says the clothes are samples, with a way to clear them.
+  static bool _canGoToHamper(Garment g) => g.status == GarmentStatus.closet && g.category.goesToHamper;
+
   List<Widget> _content(BuildContext context, S s, WardrobeState state, List<Garment> visible) {
     return [
           if (state.closetView == 'wardrobe' && !_searching) ...[
@@ -167,6 +169,20 @@ class _ClosetScreenState extends State<ClosetScreen> {
           ] else ...[
             if (!_searching) SliverToBoxAdapter(child: _viewSwitch(context, s, state)),
             SliverToBoxAdapter(child: _header(context, s, state.countOf)),
+            // How to say you wore something, until you have.
+            if (!_searching && state.showWornTip && visible.any(_canGoToHamper))
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 14),
+                  child: TipCard(
+                    icon: AppIcons.hamper,
+                    title: s.wornTipTitle,
+                    body: s.wornTipBody,
+                    closeLabel: s.close,
+                    onClose: state.closeWornTip,
+                  ),
+                ),
+              ),
             if (visible.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,

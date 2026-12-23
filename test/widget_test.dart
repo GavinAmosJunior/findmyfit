@@ -28,7 +28,11 @@ Future<WardrobeState> _loadedState() async {
 void main() {
   setUp(() {
     // Most tests start past the welcome; the welcome's own tests clear this.
-    SharedPreferences.setMockInitialValues({'welcome_done_v1': true, 'camera_explained_v1': true});
+    SharedPreferences.setMockInitialValues({
+      'welcome_done_v1': true,
+      'camera_explained_v1': true,
+      'worn_tip_done_v1': true,
+    });
     GoogleFonts.config.allowRuntimeFetching = false;
     // Reminders have their own tests, in screens_test.dart.
     Reminders.reset(null);
