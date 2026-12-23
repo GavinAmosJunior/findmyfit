@@ -13,6 +13,7 @@ import 'package:smart_laundry_tracker/screens/camera_view.dart';
 import 'package:smart_laundry_tracker/screens/garment_form_screen.dart';
 import 'package:smart_laundry_tracker/screens/home_shell.dart';
 import 'package:smart_laundry_tracker/services/image_store.dart';
+import 'package:smart_laundry_tracker/services/reminders.dart';
 import 'package:smart_laundry_tracker/services/samples.dart';
 import 'package:smart_laundry_tracker/state/wardrobe_state.dart';
 import 'package:smart_laundry_tracker/theme/app_icons.dart';
@@ -29,6 +30,8 @@ void main() {
     // Most tests start past the welcome; the welcome's own tests clear this.
     SharedPreferences.setMockInitialValues({'welcome_done_v1': true, 'camera_explained_v1': true});
     GoogleFonts.config.allowRuntimeFetching = false;
+    // Reminders have their own tests, in screens_test.dart.
+    Reminders.reset(null);
     // Tests have no camera: use the phone's picker path.
     GarmentFormScreen.ownCamera = false;
   });

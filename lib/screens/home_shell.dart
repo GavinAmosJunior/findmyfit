@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../l10n/strings.dart';
 import '../models/garment.dart';
+import '../services/reminders.dart';
 import '../state/app_scope.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
@@ -13,6 +14,7 @@ import 'fit_shuffle_screen.dart';
 import 'garment_form_screen.dart';
 import 'hamper_screen.dart';
 import 'laundry_screen.dart';
+import 'missing_screen.dart';
 
 /// Lets screens outside the shell (pushed routes) switch tabs.
 final homeShellKey = GlobalKey<HomeShellState>();
@@ -39,6 +41,31 @@ class HomeShellState extends State<HomeShell> {
   // Each tab has its own messenger, so a message appears inside that tab
   // and pushes its buttons up instead of covering them.
   final _messengers = List.generate(4, (_) => GlobalKey<ScaffoldMessengerState>());
+
+  @override
+  void initState() {
+    super.initState();
+    Reminders.opened.addListener(_openReminder);
+    // Tapped while the app was closed: go there once we're on screen.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openReminder());
+  }
+
+  @override
+  void dispose() {
+    Reminders.opened.removeListener(_openReminder);
+    super.dispose();
+  }
+
+  /// Goes where a tapped reminder leads.
+  void _openReminder() {
+    final to = Reminders.opened.value;
+    if (to == null || !mounted) return;
+    Reminders.opened.value = null;
+    // Something half-filled in stays where it is.
+    if (Navigator.of(context).canPop()) return;
+    goTo(to == 'hamper' ? hamperTab : laundryTab);
+    if (to == 'missing') MissingScreen.open(context);
+  }
 
   void goTo(int index) => setState(() => _index = index);
 

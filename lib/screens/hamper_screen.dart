@@ -12,6 +12,7 @@ import '../widgets/garment_image.dart';
 import '../widgets/pill.dart';
 import 'garment_sheet.dart';
 import 'home_shell.dart';
+import 'reminders_screen.dart';
 import '../theme/app_icons.dart';
 
 /// Dirty clothes waiting to go out. Everything starts selected (you usually
@@ -132,9 +133,10 @@ class _HamperScreenState extends State<HamperScreen> {
     // We switch to Laundry, so show the message above the whole app.
     final shell = HomeShellState.maybeOf(context);
     shell?.goTo(HomeShellState.laundryTab);
-    if (shell != null && shell.mounted) {
-      showMessage(shell.context, s.droppedOff(s.loadName(load), load.totalItems));
-    }
+    if (shell == null || !shell.mounted) return;
+    // The message waits for the offer to close, or it would cover its button.
+    await ReminderOffer.maybeShow(shell.context, state, load);
+    if (shell.mounted) showMessage(shell.context, s.droppedOff(s.loadName(load), load.totalItems));
   }
 }
 

@@ -24,6 +24,10 @@ class WardrobeState extends ChangeNotifier {
   static const _keyClosetSort = 'closet_sort_v1';
   static const _keyUserName = 'user_name_v1';
   static const _keySamples = 'sample_ids_v1';
+  static const _keyReminders = 'reminders_v1';
+  static const _keyRemindersOffered = 'reminders_offered_v1';
+  static const _keyPickUpDays = 'pick_up_days_v1';
+  static const _keyLaundromats = 'laundromats_v1';
   static const _keyCameraExplained = 'camera_explained_v1';
 
   /// The extra rows Fit Shuffle shows besides tops and bottoms.
@@ -52,6 +56,10 @@ class WardrobeState extends ChangeNotifier {
   String _userName = '';
   bool _welcomeDone = false;
   bool _cameraExplained = false;
+  final Set<String> _reminders = {}; // 'pickUp', 'missing', 'hamper'
+  bool _remindersOffered = false;
+  int _pickUpDays = 2;
+  final List<String> _laundromats = [];
   final Set<String> _sampleIds = {};
 
   /// How Closet shows your clothes: 'grid' or 'wardrobe'.
@@ -106,6 +114,35 @@ class WardrobeState extends ChangeNotifier {
   void setCameraExplained() {
     if (_cameraExplained) return;
     _cameraExplained = true;
+    _changed();
+  }
+
+  bool get pickUpReminders => _reminders.contains('pickUp');
+  bool get missingReminders => _reminders.contains('missing');
+  bool get hamperReminders => _reminders.contains('hamper');
+  bool get anyReminders => _reminders.isNotEmpty;
+
+  /// How many days a load may be out before a reminder.
+  int get pickUpDays => _pickUpDays;
+
+  void setReminders({bool? pickUp, bool? missing, bool? hamper, int? days}) {
+    void set(String key, bool? on) => switch (on) {
+      true => _reminders.add(key),
+      false => _reminders.remove(key),
+      null => null,
+    };
+    set('pickUp', pickUp);
+    set('missing', missing);
+    set('hamper', hamper);
+    if (days != null) _pickUpDays = days;
+    _changed();
+  }
+
+  /// Whether reminders were offered after a first drop-off; once is enough.
+  bool get remindersOffered => _remindersOffered;
+
+  void setRemindersOffered() {
+    _remindersOffered = true;
     _changed();
   }
 
@@ -193,13 +230,47 @@ class WardrobeState extends ChangeNotifier {
   int stillMissingFrom(LaundryBatch batch) =>
       _garments.where((g) => g.status == GarmentStatus.missing && g.currentBatchId == batch.id).length;
 
-  /// Laundromat names used before, most recent first.
-  List<String> get recentLaundromats {
-    final seen = <String>{};
+  /// Laundromat names used before, most recent first, then the ones added
+  /// in Settings and not used yet.
+  List<String> get recentLaundromats => {
+        for (final b in _batches)
+          if (b.laundromatName.isNotEmpty) b.laundromatName,
+        ..._laundromats,
+      }.toList();
+
+  /// Every laundromat, with its loads and the pieces it never gave back.
+  List<({String name, int loads, int missing})> get laundromats => [
+        for (final name in recentLaundromats)
+          () {
+            final loads = {for (final b in _batches) if (b.laundromatName == name) b.id};
+            final gone = _garments.where((g) =>
+                (g.status == GarmentStatus.missing || g.status == GarmentStatus.lost) && loads.contains(g.currentBatchId));
+            return (name: name, loads: loads.length, missing: gone.length);
+          }(),
+      ];
+
+  void addLaundromat(String name) {
+    final n = name.trim();
+    if (n.isEmpty || recentLaundromats.any((r) => r.toLowerCase() == n.toLowerCase())) return;
+    _laundromats.add(n);
+    _changed();
+  }
+
+  /// Renames a place everywhere, past loads included.
+  void renameLaundromat(String from, String to) {
+    final n = to.trim();
+    if (n.isEmpty || n == from) return;
     for (final b in _batches) {
-      if (b.laundromatName.isNotEmpty) seen.add(b.laundromatName);
+      if (b.laundromatName == from) b.laundromatName = n;
     }
-    return seen.toList();
+    final i = _laundromats.indexOf(from);
+    if (i != -1) _laundromats[i] = n;
+    _changed();
+  }
+
+  /// Forgets a place that was added but never used.
+  void removeLaundromat(String name) {
+    if (_laundromats.remove(name)) _changed();
   }
 
   /// The number the next load will get.
@@ -227,6 +298,14 @@ class WardrobeState extends ChangeNotifier {
       _sampleIds
         ..clear()
         ..addAll(prefs.getStringList(_keySamples) ?? const []);
+      _reminders
+        ..clear()
+        ..addAll(prefs.getStringList(_keyReminders) ?? const []);
+      _remindersOffered = prefs.getBool(_keyRemindersOffered) ?? false;
+      _pickUpDays = prefs.getInt(_keyPickUpDays) ?? 2;
+      _laundromats
+        ..clear()
+        ..addAll(prefs.getStringList(_keyLaundromats) ?? const []);
       // Anyone with photos of their own has met the camera already.
       _cameraExplained =
           prefs.getBool(_keyCameraExplained) ?? _garments.any((g) => g.imageUrl != null && !_isSample(g));
@@ -305,6 +384,10 @@ class WardrobeState extends ChangeNotifier {
       await prefs.setString(_keyUserName, _userName);
       await prefs.setBool(_keyWelcomeDone, _welcomeDone);
       await prefs.setStringList(_keySamples, _sampleIds.toList());
+      await prefs.setStringList(_keyReminders, _reminders.toList());
+      await prefs.setBool(_keyRemindersOffered, _remindersOffered);
+      await prefs.setInt(_keyPickUpDays, _pickUpDays);
+      await prefs.setStringList(_keyLaundromats, _laundromats);
       await prefs.setBool(_keyCameraExplained, _cameraExplained);
     } catch (e) {
       debugPrint('Error saving wardrobe storage: $e');
@@ -591,6 +674,7 @@ class WardrobeState extends ChangeNotifier {
         'garments': _garments.map((g) => g.toJson()).toList(),
         'batches': _batches.map((b) => b.toJson()).toList(),
         'fits': _fits.map((f) => f.toJson()).toList(),
+        'laundromats': _laundromats,
       };
 
   /// Replaces all data with a backup. Throws [FormatException] if the file
@@ -609,6 +693,10 @@ class WardrobeState extends ChangeNotifier {
     final fits = (data['fits'] as List? ?? [])
         .map((e) => SavedFit.fromJson(e as Map<String, dynamic>))
         .toList();
+    final laundromats = [for (final e in data['laundromats'] as List? ?? []) e as String];
+    _laundromats
+      ..clear()
+      ..addAll(laundromats);
     _garments
       ..clear()
       ..addAll(garments);

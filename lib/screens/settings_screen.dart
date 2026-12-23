@@ -7,6 +7,7 @@ import '../models/garment.dart';
 import '../services/backup_service.dart';
 import '../services/cutout.dart';
 import '../services/image_store.dart';
+import '../services/reminders.dart';
 import '../services/samples.dart';
 import '../state/app_scope.dart';
 import '../state/wardrobe_state.dart';
@@ -14,6 +15,8 @@ import '../widgets/dialogs.dart';
 import '../widgets/grouped_section.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
+import 'laundromats_screen.dart';
+import 'reminders_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -160,6 +163,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (name != null) state.setUserName(name);
   }
 
+  /// A row that opens another page.
+  static Widget _link(BuildContext context, IconData icon, String title, Widget page) => ListTile(
+    leading: Icon(icon),
+    title: Text(title),
+    trailing: Icon(AppIcons.chevron, size: 14, color: context.palette.tertiaryText),
+    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page)),
+  );
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -210,6 +221,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               ),
             ),
+          ),
+          GroupedSection(
+            children: [
+              if (Reminders.supported)
+                _link(context, AppIcons.reminder, s.reminders, const RemindersScreen()),
+              _link(context, AppIcons.laundry, s.laundromats, const LaundromatsScreen()),
+            ],
           ),
           GroupedSection(
             header: s.appearance,

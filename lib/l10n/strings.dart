@@ -1,3 +1,5 @@
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 
@@ -19,6 +21,13 @@ class S {
   static S of(BuildContext context) {
     final code = Localizations.localeOf(context).languageCode;
     return code == 'id' ? const S._(true, 'id') : const S._(false, 'en');
+  }
+
+  /// For words shown outside the app, like reminders: [code] is the app's
+  /// language setting, 'system' for the phone's.
+  static S forLanguage(String code) {
+    final lang = code == 'system' ? PlatformDispatcher.instance.locale.languageCode : code;
+    return lang == 'id' ? const S._(true, 'id') : const S._(false, 'en');
   }
 
   String _t(String en, String id) => _id ? id : en;
@@ -361,6 +370,45 @@ class S {
       'Pertama kali butuh internet, untuk mengunduh penghapus latar dari Google.');
   String get photoError => _t('Couldn’t open the camera or photos. Check app permissions.',
       'Tidak bisa membuka kamera atau galeri. Cek izin aplikasi.');
+
+  // -------------------------------------------------------------- reminders
+  String pieces(int n) => _id ? '$n pakaian' : (n == 1 ? '1 piece' : '$n pieces');
+  String days(int n) => _id ? '$n hari' : (n == 1 ? '1 day' : '$n days');
+  String get reminders => _t('Reminders', 'Pengingat');
+  String get pickUpReminders => _t('Pick-up reminders', 'Pengingat ambil cucian');
+  String get pickUpRemindersFooter => _t('A nudge when a load has been at the laundromat this long.',
+      'Pengingat saat cucian sudah selama ini di laundry.');
+  String get remindAfter => _t('Remind me after', 'Ingatkan setelah');
+  String get missingReminders => _t('Missing pieces', 'Pakaian hilang');
+  String get missingRemindersHint => _t('The day after a check, if something’s still missing',
+      'Sehari setelah cek, kalau masih ada yang hilang');
+  String get hamperReminders => _t('Full hamper', 'Keranjang penuh');
+  String hamperRemindersHint(int n) =>
+      _t('In the evening, when $n or more pieces are waiting', 'Sore hari, saat $n pakaian atau lebih menunggu');
+  String get notificationsOff => _t('Notifications are off for FindMyFit', 'Notifikasi FindMyFit mati');
+  String get knowWhenTitle => _t('Know when to\npick up', 'Tahu kapan\nmengambil');
+  String get knowWhenBody => _t(
+      'A gentle reminder when a load has been at the laundromat a while, so you check what came back.',
+      'Pengingat saat cucian sudah lama di laundry, supaya kamu cek yang kembali.');
+  String get pickUpTitle => _t('Ready to pick up?', 'Siap diambil?');
+  String pickUpBody(String load, String place, int n) => _id
+      ? '$load sudah ${days(n)} di ${place.isEmpty ? 'laundry' : place}. Cek yang kembali.'
+      : '$load has been at ${place.isEmpty ? 'the laundry' : place} for ${days(n)}. Check what comes back.';
+  String missingReminderTitle(int n) => _t('${pieces(n)} missing', '${pieces(n)} hilang');
+  String missingReminderBody(String what, String load) => _t(
+      '$what didn’t come back from $load. Ask the laundromat?', '$what belum kembali dari $load. Tanya ke laundry?');
+  String get hamperReminderTitle => _t('Laundry day?', 'Waktunya laundry?');
+  String hamperReminderBody(int n) => _t('$n pieces are waiting in the hamper.', '$n pakaian menunggu di keranjang.');
+
+  // ------------------------------------------------------------ laundromats
+  String get laundromats => _t('Laundromats', 'Tempat laundry');
+  String get laundromatsFooter => _t('Pick one when you drop off a load. Missing pieces are counted per place.',
+      'Pilih saat mengantar cucian. Pakaian hilang dihitung per tempat.');
+  String get addLaundromat => _t('Add laundromat', 'Tambah tempat laundry');
+  String get noLoadsYet => _t('No loads yet', 'Belum ada cucian');
+  String placeSummary(int loads, int missing) => _id
+      ? '$loads cucian · ${missing == 0 ? 'tidak ada yang hilang' : '$missing hilang'}'
+      : '$loads ${loads == 1 ? 'load' : 'loads'} · ${missing == 0 ? 'nothing missing' : '$missing missing'}';
 
   // --------------------------------------------------------------- settings
   String get appearance => _t('Appearance', 'Tampilan');

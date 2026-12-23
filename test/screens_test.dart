@@ -21,6 +21,11 @@ import 'package:smart_laundry_tracker/screens/launch_screen.dart';
 import 'package:smart_laundry_tracker/screens/saved_fit_sheet.dart';
 import 'package:smart_laundry_tracker/screens/story_screen.dart';
 import 'package:smart_laundry_tracker/services/cutout.dart';
+import 'package:smart_laundry_tracker/l10n/strings.dart';
+import 'package:smart_laundry_tracker/screens/laundromats_screen.dart';
+import 'package:smart_laundry_tracker/screens/missing_screen.dart';
+import 'package:smart_laundry_tracker/screens/reminders_screen.dart';
+import 'package:smart_laundry_tracker/services/reminders.dart';
 import 'package:smart_laundry_tracker/state/wardrobe_state.dart';
 import 'package:smart_laundry_tracker/theme/app_icons.dart';
 
@@ -37,6 +42,23 @@ Future<WardrobeState> _loaded() async {
   final state = WardrobeState(load: false);
   await state.loadFromStorage();
   return state;
+}
+
+/// Stands in for the phone's notifications.
+class _Phone implements ReminderPhone {
+  final bool answer;
+  List<Reminder> waiting = [];
+
+  _Phone({this.answer = true});
+
+  @override
+  Future<bool> ask() async => answer;
+
+  @override
+  Future<bool> allowed() async => answer;
+
+  @override
+  Future<void> replace(List<Reminder> reminders) async => waiting = reminders;
 }
 
 /// A phone-sized window, so whole screens fit.
@@ -68,6 +90,7 @@ void main() {
     SharedPreferences.setMockInitialValues({'welcome_done_v1': true});
     GoogleFonts.config.allowRuntimeFetching = false;
     GarmentFormScreen.ownCamera = true;
+    Reminders.reset(null);
   });
 
   testWidgets('a cold start shows the launch screen, then the closet', (tester) async {
@@ -195,5 +218,136 @@ void main() {
     expect(saved.single, greaterThan(1000));
     expect(find.text('Saved to Photos'), findsOneWidget);
     await tester.pumpAndSettle();
+  });
+
+  group('reminders', () {
+    test('are set for loads still out, and dropped once they are back', () async {
+      final state = await _loaded();
+      final tee = state.addGarment(name: 'Tee', category: GarmentCategory.tops);
+      final load = state.sendToLaundry(garmentIds: [tee.id], laundromatName: 'Sparkle');
+      final s = S.forLanguage('en');
+      final now = load.createdAt;
+      expect(Reminders.plan(state, s, now), isEmpty, reason: 'off until turned on');
+
+      state.setReminders(pickUp: true, missing: true, days: 3);
+      final due = Reminders.plan(state, s, now).single;
+      expect(due.title, 'Ready to pick up?');
+      expect(due.body, 'Load 1 has been at Sparkle for 3 days. Check what comes back.');
+      final day = now.add(const Duration(days: 3));
+      expect((due.at.year, due.at.month, due.at.day), (day.year, day.month, day.day));
+      expect(due.at.hour, inInclusiveRange(9, 20), reason: 'never at night');
+      expect(Reminders.plan(state, s, now.add(const Duration(days: 5))), isEmpty, reason: 'its time has passed');
+
+      // Checked, and the tee isn't there: the next day, ask about it.
+      state.finishReturn(load.id);
+      final gone = Reminders.plan(state, s, now).single;
+      expect(gone.title, '1 piece missing');
+      expect(gone.body, 'Tee didn’t come back from Load 1. Ask the laundromat?');
+      expect(gone.opens, 'missing');
+
+      state.markFound(tee.id);
+      expect(Reminders.plan(state, s, now), isEmpty);
+    });
+
+    test('a full hamper is mentioned in the evening', () async {
+      final state = await _loaded()
+        ..setReminders(hamper: true);
+      for (var i = 0; i < 9; i++) {
+        state.addGarment(name: 'Tee $i', category: GarmentCategory.tops, status: GarmentStatus.dirtyHamper);
+      }
+      final s = S.forLanguage('id'), now = DateTime.now();
+      expect(Reminders.plan(state, s, now), isEmpty);
+      state.addGarment(name: 'Tee 9', category: GarmentCategory.tops, status: GarmentStatus.dirtyHamper);
+      final r = Reminders.plan(state, s, now).single;
+      expect(r.at.hour, 18);
+      expect(r.body, '10 pakaian menunggu di keranjang.');
+    });
+
+    testWidgets('are offered once after the first drop-off', (tester) async {
+      _phone(tester);
+      final phone = _Phone();
+      Reminders.reset(phone);
+      final state = await _loaded();
+      state.addGarment(name: 'Tee', category: GarmentCategory.tops, status: GarmentStatus.dirtyHamper);
+      await tester.pumpWidget(FindMyFitApp(state: state));
+      await tester.pumpAndSettle();
+      tester.state<HomeShellState>(find.byType(HomeShell)).goTo(HomeShellState.hamperTab);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Drop off 1 item'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Drop off 1 item').last);
+      await tester.pumpAndSettle();
+      expect(find.byType(ReminderOffer), findsOneWidget);
+      expect(phone.waiting, isEmpty);
+
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReminderOffer), findsNothing);
+      expect(state.pickUpReminders && state.missingReminders, isTrue);
+      expect(phone.waiting.single.title, 'Ready to pick up?');
+      expect((await _loaded()).remindersOffered, isTrue);
+    });
+
+    testWidgets('stay off when the phone says no, and say where to change it', (tester) async {
+      _phone(tester);
+      Reminders.reset(_Phone(answer: false));
+      final state = await _loaded();
+      await tester.pumpWidget(FindMyFitApp(state: state));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(AppIcons.settings));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reminders'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Pick-up reminders'));
+      await tester.pumpAndSettle();
+      expect(state.pickUpReminders, isFalse);
+      expect(find.text('Notifications are off for FindMyFit'), findsOneWidget);
+    });
+
+    testWidgets('open what they are about', (tester) async {
+      _phone(tester);
+      final state = await _loaded();
+      await tester.pumpWidget(FindMyFitApp(state: state));
+      await tester.pumpAndSettle();
+      Reminders.opened.value = 'missing';
+      await tester.pumpAndSettle();
+      expect(find.byType(MissingScreen), findsOneWidget);
+      expect(Reminders.opened.value, isNull);
+    });
+  });
+
+  testWidgets('laundromats show their loads and what they lost, and can be renamed', (tester) async {
+    _phone(tester);
+    final state = await _loaded();
+    final tee = state.addGarment(name: 'Tee', category: GarmentCategory.tops);
+    final load = state.sendToLaundry(garmentIds: [tee.id], laundromatName: 'Sparkle');
+    state.finishReturn(load.id);
+    await tester.pumpWidget(FindMyFitApp(state: state));
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.byType(AppTabBar))).push(MaterialPageRoute<void>(builder: (_) => const LaundromatsScreen()));
+    await tester.pumpAndSettle();
+    expect(find.text('1 load · 1 missing'), findsOneWidget);
+
+    await tester.tap(find.text('Sparkle'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete'), findsNothing, reason: 'it has loads');
+    await tester.enterText(find.byType(TextField), 'Sparkle Laundry');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(state.batches.single.laundromatName, 'Sparkle Laundry');
+
+    await tester.tap(find.text('Add laundromat'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Kilat');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('No loads yet'), findsOneWidget);
+    expect((await _loaded()).recentLaundromats, ['Sparkle Laundry', 'Kilat'], reason: 'offered at the next drop-off');
+
+    await tester.tap(find.text('Kilat'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(state.recentLaundromats, ['Sparkle Laundry']);
   });
 }

@@ -8,6 +8,7 @@ import 'screens/home_shell.dart';
 import 'screens/launch_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'services/image_store.dart';
+import 'services/reminders.dart';
 import 'state/app_scope.dart';
 import 'state/wardrobe_state.dart';
 import 'theme/app_theme.dart';
@@ -43,6 +44,11 @@ class _FindMyFitAppState extends State<FindMyFitApp> {
       });
     }
     widget.state.addListener(_cleanUpPhotosOnce);
+    widget.state.addListener(_syncReminders);
+  }
+
+  void _syncReminders() {
+    if (widget.state.isLoaded) Reminders.sync(widget.state);
   }
 
   // Once data has loaded, delete photo files left behind by deleted clothes.
@@ -56,6 +62,7 @@ class _FindMyFitAppState extends State<FindMyFitApp> {
   void dispose() {
     _launch?.cancel();
     widget.state.removeListener(_cleanUpPhotosOnce);
+    widget.state.removeListener(_syncReminders);
     super.dispose();
   }
 

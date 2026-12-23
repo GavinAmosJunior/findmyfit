@@ -1,8 +1,13 @@
-# Release builds shrink and rename code. Google ML Kit (background removal)
-# finds parts of itself by name at run time, so it must be left whole, or
-# it fails with a NullPointerException before the model is ever used.
--keep class com.google.mlkit.** { *; }
--keep class com.google.android.gms.internal.mlkit_** { *; }
--keep class com.google.android.gms.common.internal.** { *; }
--keep class com.google_mlkit_commons.** { *; }
--keep class com.google_mlkit_subject_segmentation.** { *; }
+# Reminders are saved with Gson, which needs these kept in release builds.
+-keepattributes Signature
+-keepattributes *Annotation*
+-keep class com.dexterous.** { *; }
+-keep class * extends com.google.gson.TypeAdapter
+-keep class * implements com.google.gson.TypeAdapterFactory
+-keep class * implements com.google.gson.JsonSerializer
+-keep class * implements com.google.gson.JsonDeserializer
+-keepclassmembers,allowobfuscation class * {
+  @com.google.gson.annotations.SerializedName <fields>;
+}
+-keep,allowobfuscation,allowshrinking class com.google.gson.reflect.TypeToken
+-keep,allowobfuscation,allowshrinking class * extends com.google.gson.reflect.TypeToken
