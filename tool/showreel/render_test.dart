@@ -1,6 +1,7 @@
 // Renders the showreel to PNG frames, one per frame, for ffmpeg.
 //
 //   flutter test tool/showreel/render_test.dart            all frames (60 fps)
+//   REEL_BY='' flutter test tool/showreel/render_test.dart     no name at the end
 //   REEL_AT=2,6.5,12 flutter test tool/showreel/render_test.dart   just those seconds
 //
 // Frames go to build/showreel/frames. See tool/showreel/README.md.
@@ -49,14 +50,14 @@ void main() {
       textTheme: base.textTheme.apply(fontFamily: 'SF'),
       scaffoldBackgroundColor: Colors.white,
     );
-    final state = WardrobeState(load: false)..setUserName('Gavin');
+    final state = WardrobeState(load: false);
     final key = GlobalKey();
     Widget reel(double time) => AppScope(
           state: state,
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
             theme: theme,
-            home: RepaintBoundary(key: key, child: Showreel(time: time, by: 'by chibit')),
+            home: RepaintBoundary(key: key, child: Showreel(time: time, by: Platform.environment['REEL_BY'] ?? 'by chibit')),
           ),
         );
 

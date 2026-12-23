@@ -64,3 +64,6 @@ app.*.map.json
 
 # The design files, zipped to send
 /FindMyFit-design.zip
+
+# Pictures, videos and facts for the portfolio site
+/FindMyFit-Portfolio/

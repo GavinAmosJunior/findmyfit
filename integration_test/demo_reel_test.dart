@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smart_laundry_tracker/main.dart';
+import 'package:smart_laundry_tracker/models/garment.dart';
 import 'package:smart_laundry_tracker/screens/batch_screen.dart';
 import 'package:smart_laundry_tracker/screens/closet_screen.dart';
 import 'package:smart_laundry_tracker/screens/home_shell.dart';
@@ -61,7 +62,7 @@ void main() {
       await hold(after);
     }
 
-    // A fresh start: welcome, a name, the sample clothes.
+    // A fresh start: welcome, no name ("My Closet"), the sample clothes.
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
     final state = WardrobeState(load: false);
@@ -69,17 +70,28 @@ void main() {
     // The recording goes straight through, without the one-time offers.
     state
       ..setCameraExplained()
+      ..closeWornTip()
       ..setRemindersOffered();
     await tester.pumpWidget(FindMyFitApp(state: state));
     await hold(1500);
     await tap(find.text('Skip'), 1200);
-    await tester.enterText(find.byType(TextField), 'Gavin');
-    await hold(400);
     FocusManager.instance.primaryFocus?.unfocus();
     await hold(600);
     await tap(find.text('Continue'), 1200);
     await tap(find.text('Use sample clothes'), 6500); // let the note go
     expect(state.garments, isNotEmpty);
+    // Everything home and clean to begin with, so there's plenty to
+    // shuffle, and the clothes go out together later.
+    for (final load in state.batches) {
+      state.cancelBatch(load.id);
+    }
+    for (final g in state.garments) {
+      state.moveToCloset(g.id);
+    }
+    state
+      ..addLaundromat('Sparkle Laundry')
+      ..setRail(GarmentCategory.shoes, true);
+    await hold(1500);
 
     // The tabs all stay alive behind each other, so look inside the
     // screen in front.
@@ -95,8 +107,6 @@ void main() {
     await drag(closetScroll, const Offset(0, 420), after: 800);
     await tap(find.descendant(of: closet, matching: find.text('Wardrobe')), 2600);
     await tap(find.descendant(of: closet, matching: find.text('Grid')), 1600);
-    // Wore the shirt: into the hamper, the tab counts it.
-    await tap(find.descendant(of: tile('Striped shirt'), matching: find.byType(Tooltip)), 2200);
     // Down a little, and open the jeans.
     await drag(closetScroll, const Offset(0, -330), ms: 800);
     await tap(find.descendant(of: tile('Blue jeans'), matching: find.byType(Pressable)), 2200);
@@ -124,18 +134,27 @@ void main() {
       await closeSheet(find.byType(BottomSheet), 800);
     }
 
-    // 3. The laundry round trip.
-    await tap(tab('Hamper'), 1200);
+    // 3. The laundry round trip: wear three pieces, send them out, and
+    // one doesn't come back.
+    await tap(tab('Closet'), 1200);
+    await drag(closetScroll, const Offset(0, 700), ms: 500);
     mark('laundry-start');
+    await hold(700);
+    for (final name in ['Striped shirt', 'Floral shirt']) {
+      await tap(find.descendant(of: tile(name), matching: find.byType(Tooltip)), 1000);
+    }
+    state.markWorn(state.garments.firstWhere((g) => g.name == 'Black jeans').id);
+    await tap(tab('Hamper'), 1200);
     await hold(900);
     await tap(find.textContaining('Drop off').first, 1300);
-    await tester.enterText(find.byType(TextField).last, 'Work shirts');
+    await tester.enterText(find.byType(TextField).last, 'Weekend wash');
     await hold(500);
     FocusManager.instance.primaryFocus?.unfocus();
     await hold(800);
     await tap(find.textContaining('Drop off').last, 2600);
-    await tap(find.text('Load 1'), 1800);
-    await tap(find.descendant(of: find.byType(BatchScreen), matching: find.text('Striped shirt')), 1100);
+    await tap(find.text('Weekend wash').last, 1800);
+    await tap(find.descendant(of: find.byType(BatchScreen), matching: find.text('Striped shirt')), 900);
+    await tap(find.descendant(of: find.byType(BatchScreen), matching: find.text('Black jeans')), 1100);
     await tap(find.text('Finish check'), 1500);
     await tap(find.text('Move to Missing'), 2600);
     await tap(find.text('Found it').first, 2600);

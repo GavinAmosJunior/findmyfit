@@ -44,19 +44,19 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'mockups.dart';
 import 'wireframe.dart';
 
-const _screen = Size(402, 874);
+const phoneScreen = Size(402, 874);
 const _out = 'FindMyFit-Export';
 
-Future<void> _font(String family, String path) async {
+Future<void> loadFont(String family, String path) async {
   final bytes = File(path).readAsBytesSync();
   await (FontLoader(family)..addFont(Future.value(ByteData.view(Uint8List.fromList(bytes).buffer)))).load();
 }
 
 /// The iPhone's status bar and home indicator, drawn over a screen.
-class _Chrome extends StatelessWidget {
+class PhoneChrome extends StatelessWidget {
   final bool dark;
 
-  const _Chrome({required this.dark});
+  const PhoneChrome({super.key, required this.dark});
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +67,7 @@ class _Chrome extends StatelessWidget {
       children: [
         Positioned(left: 0, width: 140, top: 19, child: Center(child: Text('9:41', style: text))),
         Positioned(
-          left: (_screen.width - 125) / 2,
+          left: (phoneScreen.width - 125) / 2,
           top: 11,
           child: Container(width: 125, height: 37, decoration: BoxDecoration(color: Colors.black, borderRadius: BorderRadius.circular(20))),
         ),
@@ -92,7 +92,7 @@ class _Chrome extends StatelessWidget {
           ),
         ),
         Positioned(
-          left: (_screen.width - 139) / 2,
+          left: (phoneScreen.width - 139) / 2,
           bottom: 8,
           child: Container(width: 139, height: 5, decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(3))),
         ),
@@ -169,14 +169,14 @@ void exportSet({required String lang, required bool dark}) {
     await tester.runAsync(() async {
       // Apple's system font, as the app uses on iPhone, and the icons.
       for (final f in ['CupertinoSystemText', 'CupertinoSystemDisplay', '.SF UI Text', '.SF UI Display']) {
-        await _font(f, '/System/Library/Fonts/SFNS.ttf');
+        await loadFont(f, '/System/Library/Fonts/SFNS.ttf');
       }
-      await _font('PhosphorRegular', 'assets/fonts/Phosphor-Regular.ttf');
-      await _font('PhosphorFill', 'assets/fonts/Phosphor-Fill.ttf');
-      await _font('PhosphorBold', 'assets/fonts/Phosphor-Bold.ttf');
-      await _font('MaterialIcons', '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
+      await loadFont('PhosphorRegular', 'assets/fonts/Phosphor-Regular.ttf');
+      await loadFont('PhosphorFill', 'assets/fonts/Phosphor-Fill.ttf');
+      await loadFont('PhosphorBold', 'assets/fonts/Phosphor-Bold.ttf');
+      await loadFont('MaterialIcons', '${Platform.environment['FLUTTER_ROOT']}/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
     });
-    tester.view.physicalSize = _screen * 3;
+    tester.view.physicalSize = phoneScreen * 3;
     tester.view.devicePixelRatio = 3;
     tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
     tester.view.viewPadding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
@@ -244,7 +244,7 @@ void exportSet({required String lang, required bool dark}) {
               textDirection: TextDirection.ltr,
               children: [
                 FindMyFitApp(state: state),
-                Positioned.fill(child: IgnorePointer(child: Directionality(textDirection: TextDirection.ltr, child: _Chrome(dark: dark)))),
+                Positioned.fill(child: IgnorePointer(child: Directionality(textDirection: TextDirection.ltr, child: PhoneChrome(dark: dark)))),
               ],
             ),
           ),
@@ -434,7 +434,7 @@ void exportSet({required String lang, required bool dark}) {
                   home: Builder(builder: (_) => m.build(lang == 'id')),
                 ),
                 Positioned.fill(
-                  child: IgnorePointer(child: Directionality(textDirection: TextDirection.ltr, child: _Chrome(dark: dark || m.lightChrome))),
+                  child: IgnorePointer(child: Directionality(textDirection: TextDirection.ltr, child: PhoneChrome(dark: dark || m.lightChrome))),
                 ),
               ],
             ),
@@ -507,7 +507,7 @@ void exportSet({required String lang, required bool dark}) {
       File(path)
         ..parent.createSync(recursive: true)
         ..writeAsBytesSync(boardPng!);
-      tester.view.physicalSize = _screen * 3;
+      tester.view.physicalSize = phoneScreen * 3;
       tester.view.devicePixelRatio = 3;
       }
 
